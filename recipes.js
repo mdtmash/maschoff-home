@@ -6,16 +6,134 @@
   const SHORT_DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
   const AISLES = [
-    { name: "Produce", icon: "🥬" },
-    { name: "Meat & Poultry", icon: "🍗" },
-    { name: "Seafood", icon: "🐟" },
-    { name: "Dairy", icon: "🥛" },
-    { name: "Frozen", icon: "🧊" },
-    { name: "Pantry", icon: "🫙" },
-    { name: "Snacks & Mix-Ins", icon: "🍪" }
+    { name: "Produce", label: "Produce & Veggies", icon: "🥬" },
+    { name: "Meat & Poultry", label: "Meat & Poultry", icon: "🍗" },
+    { name: "Seafood", label: "Seafood", icon: "🐟" },
+    { name: "Dairy", label: "Dairy & Eggs", icon: "🥛" },
+    { name: "Frozen", label: "Frozen", icon: "🧊" },
+    { name: "Bakery & Bread", label: "Bakery & Bread", icon: "🍞" },
+    { name: "Pantry", label: "Pantry & Drinks", icon: "🫙" },
+    { name: "Snacks & Mix-Ins", label: "Snacks & Mix-Ins", icon: "🍪" },
+    { name: "Household & Paper", label: "Household & Paper", icon: "🧻" },
+    { name: "Pet & Other", label: "Pet & Other", icon: "🐾" }
   ];
 
   const AISLE_NAMES = AISLES.map(a => a.name);
+
+  const DEFAULT_CATALOG = {
+    "Produce": [
+      "Bananas",
+      "Strawberries",
+      "Apples",
+      "Salad Mix",
+      "Fresh Broccoli Florets",
+      "Fresh Green Beans",
+      "Asparagus",
+      "Bell Peppers",
+      "Onions",
+      "Garlic",
+      "Baby Gold Potatoes",
+      "Sweet Potatoes",
+      "Zucchini",
+      "Brussels Sprouts",
+      "Cauliflower",
+      "Lemons",
+      "Avocados",
+      "Tomatoes"
+    ],
+    "Meat & Poultry": [
+      "Chicken Breasts",
+      "Chicken Tenderloins",
+      "Chicken Thighs",
+      "93% Lean Ground Beef",
+      "93% Lean Ground Turkey",
+      "Pork Tenderloin",
+      "Turkey Bacon",
+      "Deli Turkey"
+    ],
+    "Seafood": [
+      "Fresh Haddock Fillets",
+      "Atlantic Cod Fillets",
+      "Salmon Fillets",
+      "Large Peeled Shrimp"
+    ],
+    "Dairy": [
+      "Fairlife 2% Chocolate Milk",
+      "Fairlife 2% White Milk",
+      "Eggs",
+      "Liquid Egg Whites",
+      "Plain Greek Yogurt",
+      "Cottage Cheese",
+      "Butter",
+      "Shredded Cheddar Cheese",
+      "Grated Parmesan Cheese",
+      "Cream Cheese",
+      "Coffee Creamer"
+    ],
+    "Frozen": [
+      "Shullsburg Jalapeño Cheese Curds",
+      "Frozen Mixed Berries",
+      "Frozen Broccoli",
+      "Frozen Green Beans",
+      "Frozen Waffles"
+    ],
+    "Bakery & Bread": [
+      "Sandwich Bread",
+      "Low-Carb Tortillas",
+      "Hamburger Buns",
+      "Bagels",
+      "English Muffins"
+    ],
+    "Pantry": [
+      "Panko Breadcrumbs",
+      "Olive Oil Spray",
+      "Light Mayonnaise",
+      "Frank's RedHot Sauce",
+      "SF Vanilla Pudding Mix",
+      "SF Chocolate Fudge Pudding Mix",
+      "SF Butterscotch Pudding Mix",
+      "PB2 Powdered Peanut Butter",
+      "Protein Powder",
+      "Coffee",
+      "Sparkling Water",
+      "Salsa",
+      "Low-Sodium Soy Sauce",
+      "Dijon Mustard",
+      "Oats",
+      "Rice"
+    ],
+    "Snacks & Mix-Ins": [
+      "Oreo Thins",
+      "Reese's Thins",
+      "Mini Chocolate Chips",
+      "Pretzels",
+      "Graham Crackers",
+      "Protein Bars",
+      "Pecans",
+      "Popcorn",
+      "Tortilla Chips"
+    ],
+    "Household & Paper": [
+      "Paper Towels",
+      "Toilet Paper",
+      "Trash Bags",
+      "Dish Soap",
+      "Dishwasher Pods",
+      "Laundry Detergent",
+      "Ziploc Bags",
+      "Aluminum Foil",
+      "Parchment Paper",
+      "Air Fryer Liners",
+      "Hand Soap",
+      "Toothpaste"
+    ],
+    "Pet & Other": [
+      "Dog Food",
+      "Dog Treats",
+      "Vitamins",
+      "Batteries"
+    ]
+  };
 
   // Common pantry staples users often already own (used by "Skip Pantry Staples" toggle in ingredient picker)
   const PANTRY_STAPLE_REGEX = /(olive oil|avocado oil|oil spray|garlic powder|onion powder|paprika|salt|pepper|italian herbs|italian seasoning|oregano|rosemary|cinnamon|vanilla extract|almond extract|peppermint extract|maple extract|orange extract|lemon pepper|soy sauce|dijon mustard|mayonnaise|light mayo|honey|sesame seeds|cocoa powder|fajita seasoning|cajun seasoning|blackened seasoning)/i;
@@ -666,6 +784,7 @@
     SHORT_DAYS,
     AISLES,
     AISLE_NAMES,
+    DEFAULT_CATALOG,
     PANTRY_STAPLE_REGEX,
     QUICK_ADD_SUGGESTIONS,
     DEFAULT_RECIPES,

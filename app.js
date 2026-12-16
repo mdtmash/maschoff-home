@@ -7,6 +7,7 @@
   const SHORT_DAYS = DATA.SHORT_DAYS;
   const AISLES = DATA.AISLES;
   const AISLE_NAMES = DATA.AISLE_NAMES;
+  const DEFAULT_CATALOG = DATA.DEFAULT_CATALOG || {};
   const PANTRY_STAPLE_REGEX = DATA.PANTRY_STAPLE_REGEX;
   const QUICK_ADD_SUGGESTIONS = DATA.QUICK_ADD_SUGGESTIONS;
   const DEFAULT_RECIPES = DATA.DEFAULT_RECIPES;
@@ -80,6 +81,11 @@
     return found ? found.icon : "🛒";
   }
 
+  function getAisleLabel(aisleName) {
+    const found = AISLES.find(a => a.name === aisleName);
+    return found ? (found.label || found.name) : aisleName;
+  }
+
   function getRecipeEmoji(category) {
     if (category === "Ninja CREAMi XL 24 oz") return "🍨";
     if (category === "Air Fryer Sides & Snacks") return "🧀";
@@ -101,6 +107,9 @@
   let appState = {
     groceries: cloneDeep(DEFAULT_STARTER_GROCERIES),
     customRecipes: [],
+    deletedRecipeIds: [],
+    customCatalog: {},
+    hiddenCatalogItems: [],
     weeks: cloneDeep(DEFAULT_WEEKS),
     favorites: ["af-01-mayo-panko-haddock", "creami-25-choc-pb-cup", "creami-27-caramel-cow-tracks"],
     updatedAt: 0
@@ -115,6 +124,8 @@
   let selectedDayIndex = getTodayDayIndex();
   let activeAisleFilter = "All";
   let activeVaultFilter = "All";
+  let activeCatalogCategory = "All";
+  let catalogEditMode = false;
   let ocrLayoutMode = "two-col";
   let homeMenuCollapsed = safeGetStorage("maschoff_home_menu_collapsed") === "true";
   let checkedGroupExpanded = false;
@@ -147,7 +158,30 @@
   // ==================== DATE & RECIPE HELPERS ====================
   function getAllRecipes() {
     const custom = Array.isArray(appState.customRecipes) ? appState.customRecipes : [];
-    return [...custom, ...DEFAULT_RECIPES];
+    const deleted = new Set(Array.isArray(appState.deletedRecipeIds) ? appState.deletedRecipeIds : []);
+    return [...custom, ...DEFAULT_RECIPES].filter(r => !deleted.has(r.id));
+  }
+
+  function removeRecipeFromWeeks(recipeId) {
+    if (!Array.isArray(appState.weeks)) return;
+    appState.weeks.forEach(weekObj => {
+      if (!weekObj) return;
+      DAYS.forEach(day => {
+        const slots = weekObj[day];
+        if (!slots) return;
+        if (slots.mainId === recipeId) slots.mainId = "";
+        if (slots.sideId === recipeId) slots.sideId = "";
+        if (slots.creamiId === recipeId) slots.creamiId = "";
+      });
+    });
+  }
+
+  function updateRestoreDeletedButton() {
+    const btn = document.getElementById("restoreDeletedRecipesBtn");
+    if (!btn) return;
+    const count = Array.isArray(appState.deletedRecipeIds) ? appState.deletedRecipeIds.length : 0;
+    btn.classList.toggle("hidden", count === 0);
+    btn.textContent = `Restore ${count} Deleted Built-In Recipe${count === 1 ? "" : "s"}`;
   }
 
   function findRecipeById(id) {
@@ -281,13 +315,58 @@
   // ==================== AISLE DETECTION & ITEM PARSING ====================
   function detectAisle(itemName) {
     const n = String(itemName || "").toLowerCase();
-    if (/(haddock|cod|salmon|shrimp|fish|fillet|seafood)/.test(n)) return "Seafood";
-    if (/(chicken|beef|steak|pork|turkey|bacon|ham|sausage|cutlet|tenderloin|meatball)/.test(n)) return "Meat & Poultry";
-    if (/(milk|fairlife|yogurt|cheese|butter|egg|cream|parmesan|cheddar|cottage|buttermilk|sour cream)/.test(n)) return "Dairy";
-    if (/(frozen|curd|ice cream|fries|tater)/.test(n)) return "Frozen";
-    if (/(lemon|lime|apple|banana|strawberr|blueberr|broccoli|asparagus|lettuce|romaine|spinach|onion|garlic|pepper|tomato|potato|avocado|zucchini|brussels|cauliflower|green bean)/.test(n)) return "Produce";
-    if (/(oreo|chip|pretzel|cracker|cookie|reese|thin mint|candy|snack|bar|pecan|brownie|sprinkle)/.test(n)) return "Snacks & Mix-Ins";
+    if (/(paper towel|toilet paper|trash bag|dish soap|dishwasher|laundry|detergent|ziploc|foil|parchment|liner|hand soap|toothpaste|shampoo|tissue|napkin|sponge|bleach|cleaner|wipe)/.test(n)) return "Household & Paper";
+    if (/(dog food|cat food|dog treat|cat litter|pet|vitamin|battery|batteries)/.test(n)) return "Pet & Other";
+    if (/(bread|tortilla|wrap|bun|bagel|muffin|roll|pita|croissant)/.test(n)) return "Bakery & Bread";
+    if (/(haddock|cod|salmon|shrimp|fish|fillet|seafood|tuna|tilapia)/.test(n)) return "Seafood";
+    if (/(chicken|beef|steak|pork|turkey|bacon|ham|sausage|cutlet|tenderloin|meatball|deli|roast)/.test(n)) return "Meat & Poultry";
+    if (/(milk|fairlife|yogurt|cheese|butter|egg|cream|parmesan|cheddar|cottage|buttermilk|sour cream|creamer|half and half)/.test(n)) return "Dairy";
+    if (/(frozen|curd|ice cream|fries|tater|waffle)/.test(n)) return "Frozen";
+    if (/(lemon|lime|apple|banana|strawberr|blueberr|berr|grape|orange|salad|broccoli|asparagus|lettuce|romaine|spinach|onion|garlic|pepper|tomato|potato|avocado|zucchini|brussels|cauliflower|green bean|carrot|celery|cucumber)/.test(n)) return "Produce";
+    if (/(oreo|chip|pretzel|cracker|cookie|reese|thin mint|candy|snack|bar|pecan|almond|nut|brownie|sprinkle|popcorn)/.test(n)) return "Snacks & Mix-Ins";
     return "Pantry";
+  }
+
+  function rememberItemInCatalog(name, aisle) {
+    const clean = String(name || "").trim();
+    if (!clean || clean.length < 2) return;
+    const cat = AISLE_NAMES.includes(aisle) ? aisle : detectAisle(clean);
+    const lower = clean.toLowerCase();
+
+    if (!appState.customCatalog || typeof appState.customCatalog !== "object") appState.customCatalog = {};
+    if (!Array.isArray(appState.hiddenCatalogItems)) appState.hiddenCatalogItems = [];
+
+    // Unhide if previously hidden
+    appState.hiddenCatalogItems = appState.hiddenCatalogItems.filter(h => h.toLowerCase() !== lower);
+
+    // Check if already exists in default or custom catalog under any aisle
+    const inDefault = Object.values(DEFAULT_CATALOG).some(list =>
+      Array.isArray(list) && list.some(item => item.toLowerCase() === lower)
+    );
+    const inCustom = Object.values(appState.customCatalog).some(list =>
+      Array.isArray(list) && list.some(item => item.toLowerCase() === lower)
+    );
+    if (inDefault || inCustom) return;
+
+    if (!Array.isArray(appState.customCatalog[cat])) appState.customCatalog[cat] = [];
+    appState.customCatalog[cat].unshift(clean);
+  }
+
+  function getCatalogItemsForAisle(aisleName) {
+    const hiddenSet = new Set((appState.hiddenCatalogItems || []).map(x => x.toLowerCase()));
+    const defaults = Array.isArray(DEFAULT_CATALOG[aisleName]) ? DEFAULT_CATALOG[aisleName] : [];
+    const custom = (appState.customCatalog && Array.isArray(appState.customCatalog[aisleName])) ? appState.customCatalog[aisleName] : [];
+
+    const seen = new Set();
+    const combined = [];
+    [...custom, ...defaults].forEach(item => {
+      const clean = String(item || "").trim();
+      const lower = clean.toLowerCase();
+      if (!clean || seen.has(lower) || hiddenSet.has(lower)) return;
+      seen.add(lower);
+      combined.push(clean);
+    });
+    return combined;
   }
 
   function isPantryStaple(itemName) {
@@ -335,13 +414,19 @@
     });
   }
 
-  function addItemsToGroceryList(itemsToAdd, silent) {
+  function addItemsToGroceryList(itemsToAdd, silent, opts) {
     if (!Array.isArray(itemsToAdd) || itemsToAdd.length === 0) return;
+    const options = opts || {};
 
     let addedCount = 0;
     for (const incoming of itemsToAdd) {
       const cleanName = String(incoming.name || "").trim();
       if (!cleanName) continue;
+      const resolvedAisle = incoming.aisle || detectAisle(cleanName);
+
+      if (options.rememberInCatalog) {
+        rememberItemInCatalog(cleanName, resolvedAisle);
+      }
 
       const existing = appState.groceries.find(
         g => !g.checked && g.name.toLowerCase() === cleanName.toLowerCase() && (g.unit || "") === (incoming.unit || "")
@@ -355,7 +440,7 @@
           name: cleanName,
           qty: Number(incoming.qty) || 1,
           unit: incoming.unit || "",
-          aisle: incoming.aisle || detectAisle(cleanName),
+          aisle: resolvedAisle,
           checked: false
         });
       }
@@ -383,6 +468,9 @@
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.groceries)) appState.groceries = parsed.groceries;
       if (parsed && Array.isArray(parsed.customRecipes)) appState.customRecipes = parsed.customRecipes;
+      if (parsed && Array.isArray(parsed.deletedRecipeIds)) appState.deletedRecipeIds = parsed.deletedRecipeIds;
+      if (parsed && parsed.customCatalog && typeof parsed.customCatalog === "object") appState.customCatalog = parsed.customCatalog;
+      if (parsed && Array.isArray(parsed.hiddenCatalogItems)) appState.hiddenCatalogItems = parsed.hiddenCatalogItems;
       if (parsed && Array.isArray(parsed.weeks) && parsed.weeks.length > 0) appState.weeks = parsed.weeks;
       if (parsed && Array.isArray(parsed.favorites)) appState.favorites = parsed.favorites;
       if (parsed && typeof parsed.updatedAt === "number") appState.updatedAt = parsed.updatedAt;
@@ -397,6 +485,9 @@
       safeSetStorage(getStorageKey(), JSON.stringify({
         groceries: appState.groceries,
         customRecipes: appState.customRecipes || [],
+        deletedRecipeIds: appState.deletedRecipeIds || [],
+        customCatalog: appState.customCatalog || {},
+        hiddenCatalogItems: appState.hiddenCatalogItems || [],
         weeks: appState.weeks,
         favorites: appState.favorites || [],
         updatedAt: appState.updatedAt
@@ -473,6 +564,9 @@
 
     if (Array.isArray(remoteData.groceries)) appState.groceries = remoteData.groceries;
     if (Array.isArray(remoteData.customRecipes)) appState.customRecipes = remoteData.customRecipes;
+    if (Array.isArray(remoteData.deletedRecipeIds)) appState.deletedRecipeIds = remoteData.deletedRecipeIds;
+    if (remoteData.customCatalog && typeof remoteData.customCatalog === "object") appState.customCatalog = remoteData.customCatalog;
+    if (Array.isArray(remoteData.hiddenCatalogItems)) appState.hiddenCatalogItems = remoteData.hiddenCatalogItems;
     if (Array.isArray(remoteData.weeks) && remoteData.weeks.length > 0) appState.weeks = remoteData.weeks;
     if (Array.isArray(remoteData.favorites)) appState.favorites = remoteData.favorites;
     appState.updatedAt = remoteData.updatedAt || Date.now();
@@ -490,6 +584,9 @@
       const payload = {
         groceries: appState.groceries,
         customRecipes: appState.customRecipes || [],
+        deletedRecipeIds: appState.deletedRecipeIds || [],
+        customCatalog: appState.customCatalog || {},
+        hiddenCatalogItems: appState.hiddenCatalogItems || [],
         weeks: appState.weeks,
         favorites: appState.favorites || [],
         updatedAt: appState.updatedAt || Date.now(),
@@ -892,7 +989,7 @@
                 : "surface-card text-muted hover:text-ink"
             }"
           >
-            ${aisle === "All" ? "All" : `${getAisleIcon(aisle)} ${escapeHtml(aisle)}`} (${count})
+            ${aisle === "All" ? "All" : `${getAisleIcon(aisle)} ${escapeHtml(getAisleLabel(aisle))}`} (${count})
           </button>
         `;
       }).join("");
@@ -918,13 +1015,13 @@
     } else if (activeAisleFilter === "All") {
       // Group cleanly by Aisle!
       const groupsHtml = [];
-      AISLES.forEach(({ name, icon }) => {
+      AISLES.forEach(({ name, label, icon }) => {
         const itemsInAisle = visibleActive.filter(g => g.aisle === name);
         if (itemsInAisle.length === 0) return;
         groupsHtml.push(`
           <div class="space-y-1.5">
             <div class="flex items-center justify-between px-1">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-muted">${icon} ${escapeHtml(name)}</span>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-muted">${icon} ${escapeHtml(label || name)}</span>
               <span class="text-[11px] font-semibold text-muted-soft">${itemsInAisle.length}</span>
             </div>
             <div class="space-y-1.5">
@@ -1028,7 +1125,7 @@
 
     const aisleSel = document.getElementById("editGroceryAisle");
     aisleSel.innerHTML = AISLES.map(a =>
-      `<option value="${escapeHtml(a.name)}" ${a.name === item.aisle ? "selected" : ""}>${a.icon} ${escapeHtml(a.name)}</option>`
+      `<option value="${escapeHtml(a.name)}" ${a.name === item.aisle ? "selected" : ""}>${a.icon} ${escapeHtml(a.label || a.name)}</option>`
     ).join("");
 
     document.getElementById("editWalmartLink").href = `https://www.walmart.com/search?q=${encodeURIComponent(item.name)}`;
@@ -1182,7 +1279,7 @@
     document.getElementById("detailRecipeTitle").textContent = recipe.title;
 
     document.getElementById("detailEditBtn").classList.toggle("hidden", !recipe.isCustom);
-    document.getElementById("detailDeleteWrap").classList.toggle("hidden", !recipe.isCustom);
+    document.getElementById("detailDeleteWrap").classList.remove("hidden");
 
     updateDetailFavoriteButton();
     updateDetailScalePills();
@@ -2256,7 +2353,7 @@
       const finalClean = latestTranscript.trim();
       if (finalClean) {
         const parsedItems = parseSpokenOrTypedItems(finalClean);
-        addItemsToGroceryList(parsedItems, false);
+        addItemsToGroceryList(parsedItems, false, { rememberInCatalog: true });
       }
     };
 
@@ -2412,6 +2509,165 @@
     renderHomeScreen();
     renderMultiWeekPlanner();
     renderRecipeVault();
+    updateRestoreDeletedButton();
+    if (!document.getElementById("catalogModal").classList.contains("hidden")) {
+      renderCatalogModal();
+    }
+  }
+
+  // ==================== CATEGORIZED QUICK-PICK CATALOG ====================
+  function openCatalogModal() {
+    catalogEditMode = false;
+    document.getElementById("catalogSearchInput").value = "";
+    const aisleSel = document.getElementById("catalogNewItemAisle");
+    if (aisleSel) {
+      aisleSel.innerHTML = AISLES.map(a =>
+        `<option value="${escapeHtml(a.name)}" ${activeCatalogCategory === a.name ? "selected" : ""}>${a.icon} ${escapeHtml(a.label || a.name)}</option>`
+      ).join("");
+    }
+    renderCatalogModal();
+    document.getElementById("catalogModal").classList.remove("hidden");
+  }
+
+  function renderCatalogModal() {
+    const editBtn = document.getElementById("catalogEditModeBtn");
+    if (editBtn) {
+      editBtn.textContent = catalogEditMode ? "Done Editing" : "Edit List";
+      editBtn.className = catalogEditMode
+        ? "px-2.5 h-9 rounded-xl bg-terracotta text-[11px] font-bold"
+        : "px-2.5 h-9 rounded-xl btn-soft text-[11px] font-bold text-muted";
+    }
+
+    const strip = document.getElementById("catalogCategoryStrip");
+    const container = document.getElementById("catalogItemsContainer");
+    const query = (document.getElementById("catalogSearchInput").value || "").trim().toLowerCase();
+    if (!strip || !container) return;
+
+    // Category filter pills
+    const pills = [{ name: "All", label: "All Categories", icon: "🧺" }, ...AISLES];
+    strip.innerHTML = pills.map(p => {
+      const active = activeCatalogCategory === p.name;
+      return `
+        <button
+          type="button"
+          data-cat-pill="${escapeHtml(p.name)}"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border transition ${
+            active ? "bg-forest border-transparent" : "surface-subtle text-muted hover:text-ink"
+          }"
+        >
+          ${p.icon} ${escapeHtml(p.label || p.name)}
+        </button>
+      `;
+    }).join("");
+
+    strip.querySelectorAll("[data-cat-pill]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeCatalogCategory = btn.getAttribute("data-cat-pill") || "All";
+        const aisleSel = document.getElementById("catalogNewItemAisle");
+        if (aisleSel && activeCatalogCategory !== "All") {
+          aisleSel.value = activeCatalogCategory;
+        }
+        renderCatalogModal();
+      });
+    });
+
+    const categoriesToShow = activeCatalogCategory === "All"
+      ? AISLES
+      : AISLES.filter(a => a.name === activeCatalogCategory);
+
+    const sectionsHtml = [];
+    categoriesToShow.forEach(aisle => {
+      const items = getCatalogItemsForAisle(aisle.name).filter(name =>
+        !query || name.toLowerCase().includes(query)
+      );
+      if (items.length === 0) return;
+
+      const chipsHtml = items.map(name => {
+        const onList = isAlreadyOnActiveList(name);
+        if (catalogEditMode) {
+          return `
+            <button
+              type="button"
+              data-cat-remove="${escapeHtml(name)}|${escapeHtml(aisle.name)}"
+              class="px-3 py-2 rounded-xl bg-terracotta-soft text-terracotta text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95"
+              title="Remove from Quick Pick catalog"
+            >
+              <span>${escapeHtml(name)}</span>
+              <span class="font-extrabold">✕</span>
+            </button>
+          `;
+        }
+        return `
+          <button
+            type="button"
+            data-cat-toggle="${escapeHtml(name)}|${escapeHtml(aisle.name)}"
+            class="px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition active:scale-95 ${
+              onList
+                ? "bg-forest border-transparent shadow-sm"
+                : "surface-subtle text-ink hover:border-[var(--forest)]"
+            }"
+          >
+            <span>${onList ? "✓" : "+"}</span>
+            <span>${escapeHtml(name)}</span>
+          </button>
+        `;
+      }).join("");
+
+      sectionsHtml.push(`
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-muted">${aisle.icon} ${escapeHtml(aisle.label || aisle.name)}</span>
+            <span class="text-[11px] font-semibold text-muted-soft">${items.length}</span>
+          </div>
+          <div class="flex flex-wrap gap-2">${chipsHtml}</div>
+        </div>
+      `);
+    });
+
+    if (sectionsHtml.length === 0) {
+      container.innerHTML = `
+        <div class="surface-subtle rounded-2xl p-6 text-center space-y-1.5">
+          <p class="text-sm font-bold text-ink">No matching items in catalog</p>
+          <p class="text-xs text-muted">Type it in the box below and tap <strong>+ Save &amp; Add</strong> to add it to your Shopping List and remember it for next time!</p>
+        </div>
+      `;
+    } else {
+      container.innerHTML = sectionsHtml.join("");
+    }
+
+    container.querySelectorAll("[data-cat-toggle]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [itemName, aisleName] = btn.getAttribute("data-cat-toggle").split("|");
+        if (isAlreadyOnActiveList(itemName)) {
+          appState.groceries = appState.groceries.filter(
+            g => g.checked || g.name.trim().toLowerCase() !== itemName.trim().toLowerCase()
+          );
+          saveState();
+          renderHomeScreen();
+          renderCatalogModal();
+        } else {
+          addItemsToGroceryList([{ name: itemName, qty: 1, unit: "", aisle: aisleName }], true);
+          renderCatalogModal();
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-cat-remove]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [itemName, aisleName] = btn.getAttribute("data-cat-remove").split("|");
+        const lower = itemName.toLowerCase();
+        if (!Array.isArray(appState.hiddenCatalogItems)) appState.hiddenCatalogItems = [];
+        if (!appState.hiddenCatalogItems.some(h => h.toLowerCase() === lower)) {
+          appState.hiddenCatalogItems.push(itemName);
+        }
+        if (appState.customCatalog && Array.isArray(appState.customCatalog[aisleName])) {
+          appState.customCatalog[aisleName] = appState.customCatalog[aisleName].filter(i => i.toLowerCase() !== lower);
+        }
+        saveState();
+        renderCatalogModal();
+        showToast(`Removed "${itemName}" from Quick Pick`);
+      });
+    });
   }
 
   function setupModalBackdrops() {
@@ -2421,7 +2677,8 @@
       "mealPickerModal",
       "scheduleModal",
       "editGroceryModal",
-      "importRecipeModal"
+      "importRecipeModal",
+      "catalogModal"
     ];
     modalIds.forEach(id => {
       const el = document.getElementById(id);
@@ -2445,6 +2702,9 @@
     appState = {
       groceries: cloneDeep(DEFAULT_STARTER_GROCERIES),
       customRecipes: [],
+      deletedRecipeIds: [],
+      customCatalog: {},
+      hiddenCatalogItems: [],
       weeks: cloneDeep(DEFAULT_WEEKS),
       favorites: ["af-01-mayo-panko-haddock", "creami-25-choc-pb-cup", "creami-27-caramel-cow-tracks"],
       updatedAt: 0
@@ -2566,6 +2826,28 @@
       openMealPicker(activeWeekIndex, info.fullDay, "mainId");
     });
 
+    document.getElementById("openCatalogBtn").addEventListener("click", openCatalogModal);
+    document.getElementById("closeCatalogModalBtn").addEventListener("click", () => {
+      document.getElementById("catalogModal").classList.add("hidden");
+    });
+    document.getElementById("catalogEditModeBtn").addEventListener("click", () => {
+      catalogEditMode = !catalogEditMode;
+      renderCatalogModal();
+    });
+    document.getElementById("catalogSearchInput").addEventListener("input", renderCatalogModal);
+    document.getElementById("catalogAddForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("catalogNewItemInput");
+      const aisleSel = document.getElementById("catalogNewItemAisle");
+      const raw = (input.value || "").trim();
+      if (!raw) return;
+      const chosenAisle = aisleSel ? aisleSel.value : detectAisle(raw);
+      const parsed = parseSpokenOrTypedItems(raw).map(item => ({ ...item, aisle: chosenAisle }));
+      addItemsToGroceryList(parsed, false, { rememberInCatalog: true });
+      input.value = "";
+      renderCatalogModal();
+    });
+
     document.getElementById("copyForStoresBtn").addEventListener("click", copyCleanListForStores);
 
     document.getElementById("quickAddForm").addEventListener("submit", (e) => {
@@ -2573,7 +2855,7 @@
       const input = document.getElementById("quickAddInput");
       const val = input.value.trim();
       if (!val) return;
-      addItemsToGroceryList(parseSpokenOrTypedItems(val), false);
+      addItemsToGroceryList(parseSpokenOrTypedItems(val), false, { rememberInCatalog: true });
       input.value = "";
     });
 
@@ -2612,21 +2894,46 @@
         openImportModalForEdit(recipe);
       }
     });
-    document.getElementById("detailDeleteCustomBtn").addEventListener("click", () => {
+    document.getElementById("detailDeleteRecipeBtn").addEventListener("click", () => {
       const recipe = findRecipeById(currentDetailRecipeId);
-      if (!recipe || !recipe.isCustom) return;
-      const snapshot = cloneDeep(appState.customRecipes);
-      appState.customRecipes = (appState.customRecipes || []).filter(r => r.id !== recipe.id);
+      if (!recipe) return;
+
+      const snapshotCustom = cloneDeep(appState.customRecipes || []);
+      const snapshotDeleted = cloneDeep(appState.deletedRecipeIds || []);
+      const snapshotWeeks = cloneDeep(appState.weeks || []);
+      const snapshotFavs = cloneDeep(appState.favorites || []);
+
+      if (recipe.isCustom) {
+        appState.customRecipes = (appState.customRecipes || []).filter(r => r.id !== recipe.id);
+      } else {
+        if (!Array.isArray(appState.deletedRecipeIds)) appState.deletedRecipeIds = [];
+        if (!appState.deletedRecipeIds.includes(recipe.id)) {
+          appState.deletedRecipeIds.push(recipe.id);
+        }
+      }
+      appState.favorites = (appState.favorites || []).filter(id => id !== recipe.id);
+      removeRecipeFromWeeks(recipe.id);
+
       saveState();
       renderAllViews();
       document.getElementById("recipeDetailModal").classList.add("hidden");
       showToast(`Deleted "${recipe.title}"`, {
         onUndo: () => {
-          appState.customRecipes = snapshot;
+          appState.customRecipes = snapshotCustom;
+          appState.deletedRecipeIds = snapshotDeleted;
+          appState.weeks = snapshotWeeks;
+          appState.favorites = snapshotFavs;
           saveState();
           renderAllViews();
         }
       });
+    });
+
+    document.getElementById("restoreDeletedRecipesBtn").addEventListener("click", () => {
+      appState.deletedRecipeIds = [];
+      saveState();
+      renderAllViews();
+      showToast("Restored all built-in recipes!");
     });
 
     document.querySelectorAll("#detailScalePills .scale-pill").forEach(btn => {
@@ -2752,6 +3059,7 @@
       item.qty = Math.max(0.25, parseFloat(document.getElementById("editGroceryQty").value) || 1);
       item.unit = document.getElementById("editGroceryUnit").value.trim();
       item.aisle = document.getElementById("editGroceryAisle").value || detectAisle(name);
+      rememberItemInCatalog(item.name, item.aisle);
       saveState();
       renderShoppingListRows();
       document.getElementById("editGroceryModal").classList.add("hidden");

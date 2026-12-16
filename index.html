@@ -128,13 +128,23 @@
           <div class="flex items-center gap-1.5">
             <button
               type="button"
+              id="openCatalogBtn"
+              class="px-3 py-2 rounded-xl bg-forest text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+              <span>Quick Pick</span>
+            </button>
+            <button
+              type="button"
               id="copyForStoresBtn"
               class="px-3 py-2 rounded-xl btn-soft text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5A3.375 3.375 0 006.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0015 2.25h-1.5a2.251 2.251 0 00-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5" />
               </svg>
-              <span>Copy List</span>
+              <span>Copy</span>
             </button>
           </div>
         </div>
@@ -352,6 +362,9 @@
         <button type="button" id="exportBackupBtn" class="w-full py-2.5 px-4 rounded-xl btn-soft text-xs font-semibold">
           Download JSON Backup
         </button>
+        <button type="button" id="restoreDeletedRecipesBtn" class="hidden w-full py-2 px-4 rounded-xl surface-subtle text-xs font-bold text-forest hover:opacity-85 transition">
+          Restore Deleted Recipes
+        </button>
       </div>
 
       <!-- Quick Setup Cards -->
@@ -515,9 +528,10 @@
           <ol id="detailStepsList" class="space-y-2"></ol>
         </div>
 
-        <div id="detailDeleteWrap" class="hidden pt-2 border-t border-sand">
-          <button type="button" id="detailDeleteCustomBtn" class="text-xs font-bold text-terracotta hover:underline">
-            Delete Custom Recipe
+        <div id="detailDeleteWrap" class="pt-3 border-t border-sand flex items-center justify-between">
+          <span class="text-[11px] text-muted">Don't want this recipe in your vault?</span>
+          <button type="button" id="detailDeleteRecipeBtn" class="px-3 py-1.5 rounded-lg bg-terracotta-soft text-xs font-bold text-terracotta hover:opacity-85 transition">
+            Delete Recipe
           </button>
         </div>
       </div>
@@ -926,6 +940,69 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 8: CATEGORIZED QUICK-PICK GROCERY CATALOG ==================== -->
+  <div id="catalogModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
+
+      <!-- Sticky Header -->
+      <div class="px-5 pt-3 pb-3 border-b border-sand flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-forest">Tap to Add to Shopping List</span>
+          <h3 class="font-editorial text-xl font-bold text-ink mt-0.5">Quick Pick by Category</h3>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="catalogEditModeBtn" class="px-2.5 h-9 rounded-xl btn-soft text-[11px] font-bold text-muted">
+            Edit List
+          </button>
+          <button type="button" id="closeCatalogModalBtn" class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-sm font-bold" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <!-- Search + Category Pills -->
+      <div class="px-5 pt-3 pb-2.5 border-b border-sand space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-muted-soft absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input
+            id="catalogSearchInput"
+            type="text"
+            placeholder="Search milk, eggs, paper towels, dog food..."
+            class="w-full pl-9 pr-3.5 py-2 rounded-xl surface-input-subtle text-sm"
+            autocomplete="off"
+          />
+        </div>
+        <div id="catalogCategoryStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- Scrollable Categorized Item Grid -->
+      <div id="catalogItemsContainer" class="flex-1 overflow-y-auto px-5 py-3.5 space-y-4"></div>
+
+      <!-- Add Any Custom Non-Recipe Item Permanently -->
+      <form id="catalogAddForm" class="px-4 py-3 border-t border-sand bg-nav-glass space-y-2 pb-safe">
+        <div class="text-[11px] font-bold text-muted">Add a new everyday item (saves to catalog + adds to list)</div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="catalogNewItemInput"
+            type="text"
+            placeholder="e.g., Kerrygold Butter, Paper Towels..."
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl surface-input text-xs sm:text-sm font-medium"
+            autocomplete="off"
+          />
+          <div class="flex gap-2">
+            <select id="catalogNewItemAisle" class="flex-1 sm:w-40 px-2.5 py-2 rounded-xl surface-input-subtle text-xs font-semibold"></select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-terracotta text-xs font-bold shrink-0 transition active:scale-95">
+              + Save & Add
+            </button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
