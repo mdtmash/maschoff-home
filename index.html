@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body class="min-h-screen pb-28">
 
@@ -623,6 +623,9 @@
   <!-- ==================== SHEET 4: SCHEDULE RECIPE TO MULTI-WEEK PLAN ==================== -->
   <div id="scheduleModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
     <div class="sheet-panel rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4">
+      <div class="sheet-drag-handle sm:hidden flex justify-center -mt-2 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
       <div class="flex items-start justify-between gap-2 border-b border-sand pb-3">
         <div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-forest">Schedule to Meal Plan</span>
@@ -670,6 +673,9 @@
   <!-- ==================== SHEET 5: EDIT GROCERY ITEM & STORE SEARCH ==================== -->
   <div id="editGroceryModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
     <div class="sheet-panel rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4">
+      <div class="sheet-drag-handle sm:hidden flex justify-center -mt-2 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
       <div class="flex items-center justify-between border-b border-sand pb-3">
         <h3 class="font-editorial text-lg font-bold text-ink">Item Details & Store Search</h3>
         <button type="button" id="closeEditGroceryBtn" class="w-8 h-8 rounded-xl btn-soft flex items-center justify-center text-xs font-bold">✕</button>
@@ -721,6 +727,9 @@
   <!-- ==================== SHEET 6: IMPORT / SCAN / EDIT RECIPE ==================== -->
   <div id="importRecipeModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
     <div class="sheet-panel rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 space-y-4">
+      <div class="sheet-drag-handle sm:hidden flex justify-center -mt-1 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
       <div class="flex items-center justify-between border-b border-sand pb-3">
         <div>
           <h3 id="importModalHeading" class="font-editorial text-lg font-bold text-ink">Import or Scan Recipe</h3>
@@ -1012,7 +1021,7 @@
     <button type="button" id="toastUndoBtn" class="hidden text-[#F59E0B] font-extrabold underline shrink-0">Undo</button>
   </div>
 
-  <script src="./recipes.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./recipes.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

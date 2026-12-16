@@ -1,11 +1,11 @@
 /* Maschoff Home — Offline-First Service Worker */
-const CACHE_NAME = "maschoff-home-v6";
+const CACHE_NAME = "maschoff-home-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css?v=6",
-  "./recipes.js?v=6",
-  "./app.js?v=6",
+  "./styles.css?v=7",
+  "./recipes.js?v=7",
+  "./app.js?v=7",
   "./manifest.json",
   "./icon.svg",
   "./icon-180.png",

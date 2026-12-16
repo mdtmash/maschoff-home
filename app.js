@@ -2696,6 +2696,173 @@
         });
       }
     });
+
+    setupSwipeToDismissSheets(modalIds);
+  }
+
+  function setupSwipeToDismissSheets(modalIds) {
+    modalIds.forEach(id => {
+      const backdrop = document.getElementById(id);
+      if (!backdrop) return;
+      const panel = backdrop.querySelector(".sheet-panel");
+      if (!panel) return;
+
+      let startY = 0;
+      let startX = 0;
+      let startTime = 0;
+      let currentY = 0;
+      let dragging = false;
+      let canDrag = false;
+
+      function getScrollableAncestor(target) {
+        let el = target;
+        while (el && el !== panel) {
+          const style = window.getComputedStyle(el);
+          const overflowY = style.overflowY;
+          if ((overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) {
+            return el;
+          }
+          el = el.parentElement;
+        }
+        return panel.scrollHeight > panel.clientHeight + 2 ? panel : null;
+      }
+
+      function isInteractiveInput(target) {
+        if (!target || !target.tagName) return false;
+        return /^(INPUT|TEXTAREA|SELECT|OPTION)$/i.test(target.tagName);
+      }
+
+      function onStart(clientX, clientY, target) {
+        if (isInteractiveInput(target)) {
+          canDrag = false;
+          return;
+        }
+        const rect = panel.getBoundingClientRect();
+        const inTopZone = (clientY - rect.top) <= 76;
+        const scroller = getScrollableAncestor(target);
+        const atTop = !scroller || scroller.scrollTop <= 1;
+
+        canDrag = inTopZone || atTop;
+        dragging = false;
+        startX = clientX;
+        startY = clientY;
+        currentY = 0;
+        startTime = Date.now();
+      }
+
+      function onMove(clientX, clientY, preventDefaultFn) {
+        if (!canDrag) return;
+        const dy = clientY - startY;
+        const dx = clientX - startX;
+
+        if (!dragging) {
+          if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+            dragging = true;
+            panel.classList.add("is-dragging");
+          } else if (dy < -8 || Math.abs(dx) > 14) {
+            canDrag = false;
+            return;
+          } else {
+            return;
+          }
+        }
+
+        if (dragging) {
+          currentY = Math.max(0, dy);
+          if (preventDefaultFn) preventDefaultFn();
+          panel.style.transform = `translateY(${currentY}px)`;
+          const fade = Math.max(0.15, 1 - currentY / 420);
+          backdrop.style.opacity = String(fade);
+        }
+      }
+
+      function onEnd() {
+        if (!dragging) {
+          canDrag = false;
+          return;
+        }
+        dragging = false;
+        canDrag = false;
+        panel.classList.remove("is-dragging");
+
+        const elapsed = Math.max(1, Date.now() - startTime);
+        const velocity = currentY / elapsed; // px per ms
+        const shouldClose = currentY > 90 || (velocity > 0.5 && currentY > 36);
+
+        if (shouldClose) {
+          panel.style.transition = "transform 0.2s ease-out";
+          backdrop.style.transition = "opacity 0.2s ease-out";
+          panel.style.transform = "translateY(105%)";
+          backdrop.style.opacity = "0";
+          setTimeout(() => {
+            backdrop.classList.add("hidden");
+            panel.style.transform = "";
+            panel.style.transition = "";
+            backdrop.style.opacity = "";
+            backdrop.style.transition = "";
+            if (id === "importRecipeModal") editingCustomRecipeId = null;
+          }, 195);
+        } else {
+          panel.style.transition = "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)";
+          backdrop.style.transition = "opacity 0.2s ease";
+          panel.style.transform = "translateY(0)";
+          backdrop.style.opacity = "1";
+          setTimeout(() => {
+            panel.style.transform = "";
+            panel.style.transition = "";
+            backdrop.style.opacity = "";
+            backdrop.style.transition = "";
+          }, 230);
+        }
+      }
+
+      // Touch events (iPhone / Android)
+      panel.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: true });
+
+      panel.addEventListener("touchmove", (e) => {
+        if (!canDrag || e.touches.length !== 1) return;
+        onMove(e.touches[0].clientX, e.touches[0].clientY, () => {
+          if (e.cancelable) e.preventDefault();
+        });
+      }, { passive: false });
+
+      panel.addEventListener("touchend", onEnd, { passive: true });
+      panel.addEventListener("touchcancel", onEnd, { passive: true });
+
+      // Mouse drag from top handle/header (for desktop/trackpad)
+      panel.addEventListener("mousedown", (e) => {
+        const rect = panel.getBoundingClientRect();
+        if ((e.clientY - rect.top) > 64 || e.target.closest("button, a, input, select, textarea")) return;
+        onStart(e.clientX, e.clientY, e.target);
+        const handleMouseMove = (me) => onMove(me.clientX, me.clientY);
+        const handleMouseUp = () => {
+          window.removeEventListener("mousemove", handleMouseMove);
+          window.removeEventListener("mouseup", handleMouseUp);
+          onEnd();
+        };
+        window.addEventListener("mousemove", handleMouseMove);
+        window.addEventListener("mouseup", handleMouseUp);
+      });
+    });
+
+    // Also allow swiping down the Voice Dictation sheet to close it
+    const voiceSheet = document.getElementById("voiceSheetOverlay");
+    if (voiceSheet) {
+      let vStartY = 0;
+      voiceSheet.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) vStartY = e.touches[0].clientY;
+      }, { passive: true });
+      voiceSheet.addEventListener("touchend", (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        if (e.changedTouches[0].clientY - vStartY > 55) {
+          if (isListening && recognition) recognition.stop();
+          voiceSheet.classList.add("hidden");
+        }
+      }, { passive: true });
+    }
   }
 
   function resetAppStateToDefaults() {

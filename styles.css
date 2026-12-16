@@ -179,6 +179,23 @@ html, body {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sheet);
   animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  overscroll-behavior: contain;
+}
+
+.sheet-panel.is-dragging {
+  animation: none !important;
+  transition: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sheet-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.sheet-drag-handle:active {
+  cursor: grabbing;
 }
 
 @keyframes fadeIn {
