@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1C4532"/>
+  <rect x="28" y="28" width="456" height="456" rx="90" fill="none" stroke="#F9F5EE" stroke-opacity="0.16" stroke-width="6"/>
+  <circle cx="256" cy="236" r="118" fill="#F9F5EE"/>
+  <path d="M196 226c0-38 27-68 60-68s60 30 60 68" fill="none" stroke="#1C4532" stroke-width="18" stroke-linecap="round"/>
+  <rect x="176" y="226" width="160" height="24" rx="12" fill="#C85A32"/>
+  <path d="M224 276l22 22 44-44" fill="none" stroke="#1C4532" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="424" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="60" fill="#F9F5EE" letter-spacing="1">MASCHOFF</text>
+</svg>

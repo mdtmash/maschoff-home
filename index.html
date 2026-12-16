@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Maschoff Home" />
+  <meta name="theme-color" content="#1A4731" />
+  <title>Maschoff Home — Meal Planner & Voice Grocery List</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-header-glass border-b border-sand/60">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Brand + Live Sync Status -->
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-[16px] font-extrabold text-ink tracking-tight leading-none">Maschoff Home</span>
+          <span id="topRightCodeTag" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold surface-subtle text-muted">MASCHOFF-HOME</span>
+        </div>
+        <button type="button" id="headerSyncPill" class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-forest hover:opacity-80 transition whitespace-nowrap">
+          <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-[#1A4731]"></span>
+          <span id="headerSyncLabel">Local • Tap for Live Sync</span>
+        </button>
+      </div>
+
+      <!-- Right: Live Date + Theme Toggle -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="text-right">
+          <div id="topRightDateLabel" class="text-xs font-semibold text-ink">Today</div>
+          <div id="topRightMacroChip" class="text-[10px] font-semibold text-muted">0g protein planned</div>
+        </div>
+        <button
+          type="button"
+          id="themeToggleBtn"
+          class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-muted hover:text-ink"
+          title="Toggle Light / Dark mode"
+          aria-label="Toggle Light or Dark mode"
+        >
+          <svg id="themeIconSun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="themeIconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== VIEW 1: HOME / SHOPPING LIST ==================== -->
+    <section id="view-list" class="space-y-4">
+
+      <!-- Compact Collapsible Menu Card -->
+      <div class="surface-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h1 id="menuHeadline" class="font-editorial text-xl sm:text-2xl font-bold text-ink tracking-tight leading-tight">
+              What's on the menu today?
+            </h1>
+            <p id="selectedDayMacroSummary" class="text-[11px] font-semibold text-muted mt-0.5">
+              Tap any meal to cook or pick ingredients
+            </p>
+          </div>
+          <button
+            type="button"
+            id="toggleHomeMenuBtn"
+            class="px-2.5 py-1.5 rounded-xl surface-subtle text-[11px] font-bold text-muted hover:text-ink shrink-0 transition"
+          >
+            Hide
+          </button>
+        </div>
+
+        <div id="homeMenuCollapsible" class="space-y-3">
+          <!-- Week Switcher Pills -->
+          <div class="flex items-center justify-between gap-2">
+            <div id="homeWeekPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+            <button type="button" id="homeAddWeekBtn" class="text-[11px] font-bold text-terracotta hover:underline shrink-0 px-1">
+              + Week
+            </button>
+          </div>
+
+          <!-- Horizontal 7-Day Date Strip -->
+          <div id="horizontalDateStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+          <!-- Selected Day's Compact Meal Cards -->
+          <div id="selectedDayMealsContainer" class="space-y-2"></div>
+
+          <!-- Day Quick Action Row -->
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-sand">
+            <button type="button" id="pickDayIngredientsBtn" class="text-xs font-bold text-forest hover:underline inline-flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Pick Today's Ingredients for List</span>
+            </button>
+            <button type="button" id="quickScheduleForDateBtn" class="text-xs font-bold text-terracotta hover:underline">
+              + Change Meals
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shopping List Section -->
+      <div class="space-y-3">
+        <!-- Header + Store Export -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-editorial text-xl font-bold text-ink leading-tight">Shopping List</h2>
+            <p id="shoppingItemCountLabel" class="text-xs text-muted mt-0.5">0 items remaining</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="copyForStoresBtn"
+              class="px-3 py-2 rounded-xl btn-soft text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5A3.375 3.375 0 006.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0015 2.25h-1.5a2.251 2.251 0 00-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5" />
+              </svg>
+              <span>Copy List</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick-Add Bar -->
+        <form id="quickAddForm" class="flex items-center gap-2">
+          <input
+            id="quickAddInput"
+            type="text"
+            placeholder="Add item (e.g., 2 lbs haddock, Fairlife milk)..."
+            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl surface-input text-sm"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            class="px-4 py-2.5 rounded-xl bg-forest text-xs sm:text-sm font-bold shrink-0 transition active:scale-95"
+          >
+            Add
+          </button>
+        </form>
+
+        <!-- Quick Staples Chips -->
+        <div id="quickStapleChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Aisle Filter Pills -->
+        <div class="flex items-center justify-between gap-2">
+          <div id="aisleFilterStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+        </div>
+
+        <!-- Grouped Active Shopping List Rows -->
+        <div id="shoppingListRowsContainer" class="space-y-3"></div>
+
+        <!-- Checked / In Cart Section -->
+        <div id="checkedItemsSection" class="hidden space-y-2 pt-2">
+          <div class="flex items-center justify-between px-1">
+            <button type="button" id="toggleCheckedGroupBtn" class="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink">
+              <span id="checkedGroupChevron">▾</span>
+              <span id="checkedGroupTitle">In Cart (0)</span>
+            </button>
+            <button type="button" id="clearCheckedBtn" class="text-xs font-bold text-terracotta hover:underline">
+              Clear Done
+            </button>
+          </div>
+          <div id="checkedItemsRows" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MULTI-WEEK PLANNER ==================== -->
+    <section id="view-planner" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-ink tracking-tight">Meal Planner</h1>
+          <p class="text-xs text-muted mt-0.5">Tap any slot to search & assign a recipe, then pick exact ingredients for your list.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="plannerAddWeekBtn" class="px-3.5 py-2 rounded-xl bg-forest text-xs font-bold transition active:scale-95">
+            Pick Week 1 Ingredients
+          </button>
+          <button type="button" id="plannerAddAllWeeksBtn" class="px-3 py-2 rounded-xl btn-soft text-xs font-semibold">
+            All Weeks
+          </button>
+        </div>
+      </div>
+
+      <!-- Week Switcher Card -->
+      <div class="surface-card rounded-2xl p-3 space-y-2.5">
+        <div id="plannerWeekTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted pt-2 border-t border-sand">
+          <span id="plannerWeekSummary" class="font-semibold text-ink">Week 1</span>
+          <div class="flex items-center gap-3">
+            <button type="button" id="plannerCopyNextWeekBtn" class="font-bold text-forest hover:underline">
+              Copy → Next Week
+            </button>
+            <button type="button" id="plannerClearWeekBtn" class="font-semibold text-muted hover:text-terracotta">
+              Clear Week
+            </button>
+            <button type="button" id="plannerCreateExtraWeekBtn" class="font-bold text-terracotta hover:underline">
+              + Add Week
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-Day Visual Planner Grid -->
+      <div id="plannerDaysGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: RECIPE VAULT ==================== -->
+    <section id="view-vault" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-ink tracking-tight">Recipe Vault</h1>
+          <p class="text-xs text-muted mt-0.5">Tap any recipe for Cook Mode & selective ingredient picking.</p>
+        </div>
+        <button
+          type="button"
+          id="openImportModalBtn"
+          class="px-4 py-2.5 rounded-xl bg-terracotta text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition active:scale-95"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Import / Scan Recipe
+        </button>
+      </div>
+
+      <!-- Search + Category Filters -->
+      <div class="surface-card rounded-2xl p-3 space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-muted-soft absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input
+            id="recipeSearchInput"
+            type="text"
+            placeholder="Search recipes, protein, or ingredients (e.g., Haddock, Cow Tracks)..."
+            class="w-full pl-9 pr-3.5 py-2.5 rounded-xl surface-input-subtle text-sm"
+          />
+        </div>
+        <div id="vaultFilterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-filter="All" id="filterAllBtn" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-forest shrink-0">All (40)</button>
+          <button type="button" data-filter="Favorites" id="filterFavBtn" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle text-muted shrink-0">♥ Favorites (0)</button>
+          <button type="button" data-filter="Air Fryer Mains" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle text-muted shrink-0">Air Fryer Mains</button>
+          <button type="button" data-filter="Air Fryer Sides & Snacks" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle text-muted shrink-0">Sides & Snacks</button>
+          <button type="button" data-filter="Ninja CREAMi XL 24 oz" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle text-muted shrink-0">CREAMi XL 24 oz</button>
+          <button type="button" data-filter="Bowls & Skillets" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle text-muted shrink-0">Bowls & Skillets</button>
+          <button type="button" data-filter="Custom / Imported" id="filterCustomBtn" class="vault-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold surface-subtle text-muted shrink-0">Imported (0)</button>
+        </div>
+      </div>
+
+      <!-- Scannable Compact Recipe Grid -->
+      <div id="recipeVaultGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: HOUSEHOLD & REAL-TIME CLOUD SYNC ==================== -->
+    <section id="view-household" class="hidden space-y-4">
+      <div>
+        <h1 class="font-editorial text-2xl sm:text-3xl font-bold text-ink tracking-tight">Household & Live Sync</h1>
+        <p class="text-xs text-muted mt-0.5">Sync groceries, meals, and custom recipes in real time between your and Dee's phones.</p>
+      </div>
+
+      <!-- Real-Time Cloud Sync Card -->
+      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-md bg-forest-soft text-[10px] font-bold uppercase tracking-wider">Real-Time Multi-Phone Sync</span>
+            <h2 class="text-base font-bold text-ink mt-1">Instant Cloud Sync (No Texting Links)</h2>
+          </div>
+          <span id="cloudSyncBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold surface-subtle text-muted shrink-0">Local Only</span>
+        </div>
+
+        <p class="text-xs text-muted leading-relaxed">
+          Connect a free <strong>Firebase Realtime Database URL</strong> once on both phones with the same Household Code. Every grocery item checked, voice addition, meal change, or scanned recipe syncs automatically in under a second.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Household Room Code</label>
+            <input
+              id="householdCodeInput"
+              type="text"
+              value="MASCHOFF-HOME"
+              class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm font-bold uppercase"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Firebase Realtime DB URL (Optional)</label>
+            <input
+              id="cloudSyncUrlInput"
+              type="url"
+              placeholder="https://your-app-default-rtdb.firebaseio.com"
+              class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="saveCloudSyncBtn" class="px-4 py-2.5 rounded-xl bg-forest text-xs font-bold transition active:scale-95">
+            Save & Connect Live Sync
+          </button>
+          <button type="button" id="syncNowBtn" class="px-3.5 py-2.5 rounded-xl btn-soft text-xs font-semibold hidden">
+            Sync Now
+          </button>
+          <button type="button" id="disconnectCloudSyncBtn" class="px-3.5 py-2.5 rounded-xl btn-soft text-xs font-semibold text-terracotta hidden">
+            Disconnect
+          </button>
+        </div>
+
+        <details class="surface-subtle rounded-xl p-3 text-xs">
+          <summary class="font-bold text-ink cursor-pointer">How to get a free Firebase Realtime DB URL (2 minutes)</summary>
+          <ol class="list-decimal pl-4 mt-2 space-y-1 text-muted leading-relaxed">
+            <li>Go to <strong>console.firebase.google.com</strong> → Create a free project (e.g. <em>maschoff-home</em>).</li>
+            <li>Open <strong>Build → Realtime Database → Create Database</strong> (Start in test mode, or restrict to your room path).</li>
+            <li>Copy the database URL (<code>https://...-default-rtdb.firebaseio.com</code>), paste it above, and tap <strong>Save & Connect Live Sync</strong>.</li>
+            <li>Tap <strong>Copy Invite Link for Dee</strong> below — opening it on Dee's phone automatically configures both the Room Code and Live Sync URL!</li>
+          </ol>
+        </details>
+      </div>
+
+      <!-- Quick Invite / Backup Card -->
+      <div class="surface-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-ink">Share with Dee & Backup</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="copySyncLinkBtn" class="py-2.5 px-4 rounded-xl bg-terracotta text-xs font-bold transition active:scale-95">
+            Copy Invite / Sync Link for Dee
+          </button>
+          <button type="button" id="exportBackupBtn" class="py-2.5 px-4 rounded-xl btn-soft text-xs font-semibold">
+            Download JSON Backup
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Setup Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="surface-card rounded-2xl p-4 space-y-1.5">
+          <span class="inline-block px-2 py-0.5 rounded-md bg-forest-soft font-bold text-[11px]">iPhone Home Screen</span>
+          <h3 class="font-bold text-ink text-sm">Install Like a Native App</h3>
+          <p class="text-muted leading-relaxed">
+            Drag this project folder onto <strong>app.netlify.com/drop</strong> (or Vercel/Cloudflare), open the HTTPS link in Safari on both iPhones, and tap <strong>Share → Add to Home Screen</strong>.
+          </p>
+        </div>
+
+        <div class="surface-card rounded-2xl p-4 space-y-1.5">
+          <span class="inline-block px-2 py-0.5 rounded-md bg-terracotta-soft font-bold text-[11px]">Voice & Siri</span>
+          <h3 class="font-bold text-ink text-sm">Hands-Free Grocery Add</h3>
+          <p class="text-muted leading-relaxed">
+            Tap the terracotta <strong>Voice</strong> mic button anytime to speak multiple items at once, or hook up Apple Shortcuts using <code>?code=MASCHOFF-HOME&amp;add=[Dictated Text]</code>.
+          </p>
+        </div>
+
+        <div class="surface-card rounded-2xl p-4 space-y-1.5">
+          <span class="inline-block px-2 py-0.5 rounded-md bg-forest-soft font-bold text-[11px]">Store Checkout</span>
+          <h3 class="font-bold text-ink text-sm">Walmart & Hy-Vee</h3>
+          <p class="text-muted leading-relaxed">
+            Tap <strong>Copy List</strong> for Walmart Text-to-Shop, or tap any grocery item to adjust its quantity, change its aisle, or open direct <strong>Walmart</strong> / <strong>Hy-Vee</strong> search.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 5-TAB BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-nav-glass border-t border-sand pb-safe">
+    <div class="max-w-3xl mx-auto px-2 pt-1.5 pb-1 grid grid-cols-5 items-end">
+      <button type="button" data-nav="planner" class="bottom-nav-btn py-1 px-1 flex flex-col items-center justify-center gap-0.5 text-muted hover:text-ink transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+        </svg>
+        <span class="text-[10px] font-semibold">Planner</span>
+      </button>
+
+      <button type="button" data-nav="list" class="bottom-nav-btn relative py-1 px-1 flex flex-col items-center justify-center gap-0.5 text-terracotta font-bold transition">
+        <span class="nav-active-bar absolute -top-1.5 w-8 h-0.5 rounded-full bg-terracotta"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+        </svg>
+        <span class="text-[10px] font-bold">List</span>
+      </button>
+
+      <!-- Raised Center Voice Button -->
+      <div class="flex flex-col items-center justify-end -mt-5">
+        <button
+          type="button"
+          id="bottomCenterVoiceBtn"
+          class="w-12 h-12 rounded-full voice-fab flex items-center justify-center"
+          title="Tap to speak groceries"
+          aria-label="Voice Add Groceries"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </button>
+        <span id="bottomVoiceLabel" class="text-[10px] font-semibold text-muted mt-0.5">Voice</span>
+      </div>
+
+      <button type="button" data-nav="vault" class="bottom-nav-btn py-1 px-1 flex flex-col items-center justify-center gap-0.5 text-muted hover:text-ink transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        <span class="text-[10px] font-semibold">Recipes</span>
+      </button>
+
+      <button type="button" data-nav="household" class="bottom-nav-btn py-1 px-1 flex flex-col items-center justify-center gap-0.5 text-muted hover:text-ink transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+        </svg>
+        <span class="text-[10px] font-semibold">Household</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== VOICE DICTATION DRAWER ==================== -->
+  <div id="voiceSheetOverlay" class="fixed inset-x-0 bottom-20 z-50 hidden px-4">
+    <div class="max-w-md mx-auto surface-card rounded-2xl p-4 border-2 border-[#C9572E] shadow-2xl space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-terracotta animate-ping"></span>
+          <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Listening for Groceries...</span>
+        </div>
+        <button type="button" id="closeVoiceSheetBtn" class="px-3 py-1 rounded-lg bg-terracotta text-xs font-bold">
+          Done
+        </button>
+      </div>
+      <p id="voiceLiveTranscript" class="text-sm font-medium text-ink min-h-[24px]">
+        Say items like "2 lbs haddock, Fairlife chocolate milk, panko"
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 1: RECIPE DETAIL & COOK MODE (WITH SELECTIVE INGREDIENTS!) ==================== -->
+  <div id="recipeDetailModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Grab handle on mobile -->
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
+
+      <!-- Sticky Sheet Header -->
+      <div class="px-5 pt-3 pb-3 border-b border-sand flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="detailCategoryBadge" class="px-2 py-0.5 rounded-md surface-subtle text-[11px] font-semibold text-muted">Category</span>
+            <span id="detailProteinBadge" class="px-2.5 py-0.5 rounded-full bg-forest text-[11px] font-bold">40g Protein</span>
+            <span id="detailTimeBadge" class="text-[11px] font-semibold text-muted">⏱ 10 min</span>
+            <span id="detailCalBadge" class="text-[11px] font-semibold text-muted">🔥 310 kcal</span>
+          </div>
+          <h3 id="detailRecipeTitle" class="font-editorial text-xl sm:text-2xl font-bold text-ink mt-1.5 leading-snug">Recipe Title</h3>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="detailFavoriteBtn" class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-base" title="Favorite">♡</button>
+          <button type="button" id="detailEditBtn" class="hidden px-2.5 h-9 rounded-xl btn-soft text-xs font-semibold">Edit</button>
+          <button type="button" id="closeRecipeDetailBtn" class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-sm font-bold" aria-label="Close">✕</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+        <!-- Serving Multiplier + Selective Ingredient Controls -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-forest">Ingredients — Check what you need</h4>
+              <p class="text-[11px] text-muted">Uncheck items you already have at home</p>
+            </div>
+            <div id="detailScalePills" class="inline-flex items-center rounded-xl surface-subtle p-0.5 text-[11px] font-bold">
+              <button type="button" data-scale="0.5" class="scale-pill px-2 py-1 rounded-lg text-muted">½×</button>
+              <button type="button" data-scale="1" class="scale-pill px-2.5 py-1 rounded-lg bg-forest text-white">1×</button>
+              <button type="button" data-scale="1.5" class="scale-pill px-2 py-1 rounded-lg text-muted">1.5×</button>
+              <button type="button" data-scale="2" class="scale-pill px-2 py-1 rounded-lg text-muted">2×</button>
+            </div>
+          </div>
+
+          <!-- Quick Selection Helpers -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="detailSelectAllBtn" class="px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-bold text-ink hover:opacity-80">Select All</button>
+            <button type="button" id="detailSelectNoneBtn" class="px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-semibold text-muted hover:text-ink">Clear All</button>
+            <button type="button" id="detailSkipStaplesBtn" class="px-2.5 py-1 rounded-lg bg-terracotta-soft text-[11px] font-bold text-terracotta hover:opacity-80">Skip Pantry Staples</button>
+          </div>
+
+          <!-- Ingredient Checkboxes -->
+          <div id="detailIngredientsList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Cook Mode Directions -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-terracotta">Cook Mode — Tap steps as you go</h4>
+            <button type="button" id="detailResetStepsBtn" class="text-[11px] font-semibold text-muted hover:text-ink">Reset Steps</button>
+          </div>
+          <ol id="detailStepsList" class="space-y-2"></ol>
+        </div>
+
+        <div id="detailDeleteWrap" class="hidden pt-2 border-t border-sand">
+          <button type="button" id="detailDeleteCustomBtn" class="text-xs font-bold text-terracotta hover:underline">
+            Delete Custom Recipe
+          </button>
+        </div>
+      </div>
+
+      <!-- Sticky Footer Actions -->
+      <div class="px-5 py-3.5 border-t border-sand bg-nav-glass flex items-center gap-2 pb-safe">
+        <button type="button" id="detailScheduleBtn" class="px-4 py-3 rounded-xl btn-soft text-xs font-bold shrink-0">
+          + Add to Plan
+        </button>
+        <button type="button" id="detailAddSelectedBtn" class="flex-1 py-3 px-4 rounded-xl bg-forest text-xs sm:text-sm font-bold transition active:scale-95">
+          Add Selected to List
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 2: SELECTIVE INGREDIENT PICKER (FOR RECIPE / DAY / WEEK) ==================== -->
+  <div id="ingredientPickerModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
+
+      <div class="px-5 pt-3 pb-3 border-b border-sand flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-forest">Selective Grocery Add</span>
+          <h3 id="pickerModalTitle" class="font-editorial text-xl font-bold text-ink mt-0.5 truncate">Pick Ingredients</h3>
+          <p id="pickerModalSubtitle" class="text-xs text-muted mt-0.5">Uncheck anything you already have in your pantry.</p>
+        </div>
+        <button type="button" id="closePickerModalBtn" class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- Quick Filter Toggles -->
+      <div class="px-5 py-2.5 border-b border-sand flex flex-wrap items-center gap-1.5">
+        <button type="button" id="pickerSelectAllBtn" class="px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-bold text-ink">All</button>
+        <button type="button" id="pickerSelectNoneBtn" class="px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-semibold text-muted">None</button>
+        <button type="button" id="pickerSkipStaplesBtn" class="px-2.5 py-1 rounded-lg bg-terracotta-soft text-[11px] font-bold text-terracotta">Skip Pantry Staples</button>
+        <button type="button" id="pickerSkipExistingBtn" class="px-2.5 py-1 rounded-lg bg-forest-soft text-[11px] font-bold text-forest">Skip Already on List</button>
+      </div>
+
+      <div id="pickerItemsContainer" class="flex-1 overflow-y-auto px-5 py-3 space-y-2"></div>
+
+      <div class="px-5 py-3.5 border-t border-sand bg-nav-glass flex items-center gap-2 pb-safe">
+        <button type="button" id="pickerConfirmAddBtn" class="w-full py-3 px-4 rounded-xl bg-forest text-xs sm:text-sm font-bold transition active:scale-95">
+          Add Selected Items to Shopping List
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 3: SEARCHABLE MEAL SLOT PICKER ==================== -->
+  <div id="mealPickerModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <span class="w-10 h-1 rounded-full bg-[#D4C6B3]"></span>
+      </div>
+
+      <div class="px-5 pt-3 pb-3 border-b border-sand flex items-start justify-between gap-2">
+        <div>
+          <span id="mealPickerSlotTag" class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Monday • Main Dish</span>
+          <h3 class="font-editorial text-xl font-bold text-ink mt-0.5">Choose a Recipe</h3>
+        </div>
+        <button type="button" id="closeMealPickerBtn" class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="px-5 pt-3 pb-2 space-y-2 border-b border-sand">
+        <input
+          id="mealPickerSearchInput"
+          type="text"
+          placeholder="Search recipes..."
+          class="w-full px-3.5 py-2 rounded-xl surface-input-subtle text-sm"
+        />
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-1.5">
+            <button type="button" data-mp-mode="recommended" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-forest">Recommended</button>
+            <button type="button" data-mp-mode="favorites" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted">♥ Favorites</button>
+            <button type="button" data-mp-mode="all" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted">All</button>
+          </div>
+          <button type="button" id="mealPickerClearSlotBtn" class="text-[11px] font-bold text-terracotta hover:underline">
+            Clear Slot
+          </button>
+        </div>
+      </div>
+
+      <div id="mealPickerList" class="flex-1 overflow-y-auto px-5 py-3 space-y-2 pb-safe"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 4: SCHEDULE RECIPE TO MULTI-WEEK PLAN ==================== -->
+  <div id="scheduleModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-sand pb-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-forest">Schedule to Meal Plan</span>
+          <h3 id="scheduleModalTitle" class="font-editorial text-lg font-bold text-ink mt-0.5">Recipe Name</h3>
+        </div>
+        <button type="button" id="closeScheduleModalBtn" class="w-8 h-8 rounded-xl btn-soft flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-ink mb-1">Select Week</label>
+          <select id="scheduleWeekSelect" class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm font-semibold"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1">Day of Week</label>
+            <select id="scheduleDaySelect" class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm font-semibold">
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink mb-1">Meal Slot</label>
+            <select id="scheduleSlotSelect" class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm font-semibold">
+              <option value="mainId">Main Dish</option>
+              <option value="sideId">Side / Snack</option>
+              <option value="creamiId">CREAMi XL Treat</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="confirmScheduleBtn" class="w-full py-3 px-4 rounded-xl bg-forest text-xs sm:text-sm font-bold transition active:scale-95">
+        Save to Meal Plan
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 5: EDIT GROCERY ITEM & STORE SEARCH ==================== -->
+  <div id="editGroceryModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-sand pb-3">
+        <h3 class="font-editorial text-lg font-bold text-ink">Item Details & Store Search</h3>
+        <button type="button" id="closeEditGroceryBtn" class="w-8 h-8 rounded-xl btn-soft flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-muted mb-1">Item Name</label>
+          <input id="editGroceryName" type="text" class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-sm font-semibold" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Qty</label>
+            <input id="editGroceryQty" type="number" step="0.25" min="0.25" class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Unit</label>
+            <input id="editGroceryUnit" type="text" placeholder="lbs, cups..." class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Aisle</label>
+            <select id="editGroceryAisle" class="w-full px-2.5 py-2.5 rounded-xl surface-input-subtle text-xs font-semibold"></select>
+          </div>
+        </div>
+
+        <!-- Direct Store Search Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <a id="editWalmartLink" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl btn-soft text-xs font-bold flex items-center justify-center gap-1.5">
+            <span>🔍 Search Walmart</span>
+          </a>
+          <a id="editHyveeLink" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl btn-soft text-xs font-bold flex items-center justify-center gap-1.5 text-terracotta">
+            <span>🔍 Search Hy-Vee</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" id="deleteGroceryItemBtn" class="px-4 py-2.5 rounded-xl bg-terracotta-soft text-terracotta text-xs font-bold">
+          Remove
+        </button>
+        <button type="button" id="saveGroceryItemBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-xs sm:text-sm font-bold">
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHEET 6: IMPORT / SCAN / EDIT RECIPE ==================== -->
+  <div id="importRecipeModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel rounded-t-3xl sm:rounded-3xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-sand pb-3">
+        <div>
+          <h3 id="importModalHeading" class="font-editorial text-lg font-bold text-ink">Import or Scan Recipe</h3>
+          <p class="text-xs text-muted">Scan two-column printed pages cleanly, paste text, or fetch a recipe URL.</p>
+        </div>
+        <button type="button" id="closeImportModalBtn" class="w-8 h-8 rounded-xl btn-soft flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <!-- 3 Source Tabs (Hidden when editing an existing custom recipe) -->
+      <div id="importSourceTabsWrap" class="space-y-3">
+        <div class="grid grid-cols-3 gap-1.5 surface-subtle p-1 rounded-xl">
+          <button type="button" data-import-tab="photo" class="import-tab-btn py-2 px-2 rounded-lg text-xs font-bold surface-card text-ink transition">
+            1. Scan Photo
+          </button>
+          <button type="button" data-import-tab="url" class="import-tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-muted hover:text-ink transition">
+            2. Recipe URL
+          </button>
+          <button type="button" data-import-tab="paste" class="import-tab-btn py-2 px-2 rounded-lg text-xs font-semibold text-muted hover:text-ink transition">
+            3. Paste Text
+          </button>
+        </div>
+
+        <!-- TAB A: DUAL-COLUMN CAMERA / PHOTO OCR SCANNER -->
+        <div id="import-pane-photo" class="space-y-3">
+          <div class="surface-subtle rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-bold uppercase tracking-wider text-forest">Page Column Layout</label>
+              <span class="text-[10px] font-semibold text-muted">Prevents column mixing</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-ocr-layout="two-col" class="ocr-layout-btn py-2 px-2.5 rounded-lg text-left border border-transparent bg-forest text-white transition">
+                <div class="text-xs font-bold">Two-Column Page</div>
+                <div class="text-[10px] opacity-80">Ingredients Left • Steps Right</div>
+              </button>
+              <button type="button" data-ocr-layout="single-col" class="ocr-layout-btn py-2 px-2.5 rounded-lg text-left surface-card text-ink transition">
+                <div class="text-xs font-bold">Single Column</div>
+                <div class="text-[10px] text-muted">Top-to-Bottom Stacked</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border-2 border-dashed border-sand-strong surface-subtle p-4 text-center space-y-2.5">
+            <p class="text-xs font-semibold text-ink">Take a photo of a printed recipe page or choose from Photos</p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-terracotta text-xs font-bold cursor-pointer transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                </svg>
+                <span>Camera / Choose Photo</span>
+                <input id="recipePhotoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <p class="text-[11px] text-muted">Keep the page flat and well-lit so Left Ingredients & Right Directions split cleanly.</p>
+          </div>
+
+          <div id="ocrProgressWrap" class="hidden space-y-1.5 surface-subtle rounded-xl p-3">
+            <div class="flex justify-between text-xs font-bold text-forest">
+              <span id="ocrStageLabel">Splitting columns & reading text...</span>
+              <span id="ocrPercentLabel">0%</span>
+            </div>
+            <div class="w-full h-2 bg-sand rounded-full overflow-hidden">
+              <div id="ocrProgressBar" class="h-full bg-forest transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: UNIVERSAL URL IMPORT -->
+        <div id="import-pane-url" class="hidden space-y-3">
+          <label class="block text-xs font-bold text-ink">Paste Any Recipe Website Link</label>
+          <div class="flex gap-2">
+            <input
+              id="importUrlInput"
+              type="url"
+              placeholder="https://www.delish.com/cooking/recipe-ideas/..."
+              class="flex-1 min-w-0 px-3 py-2.5 rounded-xl surface-input-subtle text-sm"
+            />
+            <button type="button" id="fetchUrlRecipeBtn" class="px-4 py-2.5 rounded-xl bg-forest text-xs sm:text-sm font-bold shrink-0">
+              Fetch
+            </button>
+          </div>
+          <div id="urlStatusBanner" class="hidden rounded-xl p-3 text-xs space-y-2"></div>
+        </div>
+
+        <!-- TAB C: SMART PASTE RECIPE TEXT -->
+        <div id="import-pane-paste" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-ink">Paste Recipe Title, Ingredients & Instructions</label>
+            <span class="text-[11px] text-muted">Works with iPhone Live Text</span>
+          </div>
+          <textarea
+            id="pasteRecipeTextarea"
+            rows="4"
+            placeholder="Paste copied text from any website, email, or Apple Photos here..."
+            class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm"
+          ></textarea>
+          <button type="button" id="parsePastedTextBtn" class="w-full py-2.5 rounded-xl bg-forest text-xs font-bold">
+            Auto-Fill Review Form Below ↓
+          </button>
+        </div>
+      </div>
+
+      <!-- SHARED EDITABLE REVIEW FORM -->
+      <div class="border-t border-sand pt-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest">Review & Edit Before Saving</span>
+          <button type="button" id="clearImportFormBtn" class="text-xs text-muted hover:text-ink">Clear Fields</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Recipe Title *</label>
+            <input id="reviewRecipeTitle" type="text" placeholder="e.g., Air Fryer Buffalo Cauliflower" class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs sm:text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Category</label>
+            <select id="reviewRecipeCategory" class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs sm:text-sm font-semibold">
+              <option value="Air Fryer Mains">Air Fryer Mains</option>
+              <option value="Air Fryer Sides & Snacks">Air Fryer Sides & Snacks</option>
+              <option value="Ninja CREAMi XL 24 oz">Ninja CREAMi XL 24 oz</option>
+              <option value="Bowls & Skillets">Bowls & Skillets</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Total Time</label>
+            <input id="reviewRecipeTime" type="text" placeholder="25 mins" class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Calories</label>
+            <input id="reviewRecipeCalories" type="text" placeholder="320 kcal" class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-muted mb-1">Protein</label>
+            <input id="reviewRecipeProtein" type="text" placeholder="24g Protein" class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-forest mb-1">Ingredients (One per line) *</label>
+          <textarea id="reviewRecipeIngredients" rows="5" placeholder="1 head of cauliflower&#10;3 Tbsp. Frank's RedHot Sauce&#10;2 Tbsp. butter, melted" class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-terracotta mb-1">Directions / Steps (One step per line)</label>
+          <textarea id="reviewRecipeSteps" rows="4" placeholder="Break head of cauliflower into same-sized florets..." class="w-full px-3 py-2 rounded-xl surface-input-subtle text-xs"></textarea>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-1 pb-safe">
+          <button type="button" id="saveImportedRecipeBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-xs sm:text-sm font-bold">
+            Save to Recipe Vault
+          </button>
+          <button type="button" id="saveAndPickGroceryBtn" class="py-2.5 px-4 rounded-xl bg-terracotta text-xs sm:text-sm font-bold">
+            Save & Pick Ingredients
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION (WITH OPTIONAL UNDO) ==================== -->
+  <div id="toastBanner" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-[#1B1917] text-white text-xs font-semibold shadow-2xl max-w-[92vw] flex items-center gap-3">
+    <span id="toastMessage">Done</span>
+    <button type="button" id="toastUndoBtn" class="hidden text-[#F59E0B] font-extrabold underline shrink-0">Undo</button>
+  </div>
+
+  <script src="./recipes.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

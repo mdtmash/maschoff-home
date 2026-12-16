@@ -1,0 +1,31 @@
+{
+  "name": "Maschoff Home — Meal Planner & Grocery List",
+  "short_name": "Maschoff Home",
+  "description": "Multi-week high-protein meal planner, 40+ Air Fryer & Ninja CREAMi XL recipes, selective ingredient grocery list, and voice dictation.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F2E9",
+  "theme_color": "#1A4731",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
