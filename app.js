@@ -2808,6 +2808,20 @@
       });
     });
 
+    document.getElementById("plannerClearAllWeeksBtn").addEventListener("click", () => {
+      const snapshot = cloneDeep(appState.weeks);
+      appState.weeks = appState.weeks.map(() => createEmptyWeek());
+      saveState();
+      renderAllViews();
+      showToast("Cleared all weeks", {
+        onUndo: () => {
+          appState.weeks = snapshot;
+          saveState();
+          renderAllViews();
+        }
+      });
+    });
+
     document.getElementById("plannerAddWeekBtn").addEventListener("click", () => {
       const recipes = [];
       DAYS.forEach(day => {

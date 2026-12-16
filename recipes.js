@@ -655,24 +655,8 @@
   }
 
   const DEFAULT_WEEKS = [
-    {
-      Monday: { mainId: "af-01-mayo-panko-haddock", sideId: "af-17-garlic-parmesan-green-beans", creamiId: "creami-25-choc-pb-cup" },
-      Tuesday: { mainId: "af-03-parmesan-chicken-breast", sideId: "af-20-roasted-broccoli-florets", creamiId: "creami-27-caramel-cow-tracks" },
-      Wednesday: { mainId: "af-02-lemon-herb-cod", sideId: "af-23-lemon-pepper-asparagus-spears", creamiId: "creami-26-cookies-and-cream" },
-      Thursday: { mainId: "skillet-39-chicken-fajita", sideId: "af-19-seasoned-sweet-potato-cubes", creamiId: "creami-28-strawberries-cream-cheesecake" },
-      Friday: { mainId: "af-06-buffalo-chicken-strips", sideId: "af-16-frozen-breaded-cheese-curds", creamiId: "creami-29-mint-chocolate-chip" },
-      Saturday: { mainId: "af-01-mayo-panko-haddock", sideId: "af-16-frozen-breaded-cheese-curds", creamiId: "creami-25-choc-pb-cup" },
-      Sunday: { mainId: "skillet-40-lean-beef-broccoli", sideId: "af-24-crispy-rosemary-baby-potatoes", creamiId: "creami-38-chocolate-fudge-brownie" }
-    },
-    {
-      Monday: { mainId: "af-08-honey-mustard-panko-cutlets", sideId: "af-22-parmesan-zucchini-fries", creamiId: "creami-31-cake-batter-sprinkles" },
-      Tuesday: { mainId: "af-14-bang-bang-cod-fillets", sideId: "af-17-garlic-parmesan-green-beans", creamiId: "creami-32-salted-caramel-pretzel" },
-      Wednesday: { mainId: "af-10-pork-tenderloin-medallions", sideId: "af-23-lemon-pepper-asparagus-spears", creamiId: "creami-34-butter-pecan" },
-      Thursday: { mainId: "af-15-italian-lean-turkey-meatballs", sideId: "af-20-roasted-broccoli-florets", creamiId: "creami-37-cinnamon-roll-swirl" },
-      Friday: { mainId: "af-13-crispy-coconut-shrimp", sideId: "af-16-frozen-breaded-cheese-curds", creamiId: "creami-33-pineapple-dole-whip" },
-      Saturday: { mainId: "af-12-balsamic-glazed-chicken-thighs", sideId: "af-19-seasoned-sweet-potato-cubes", creamiId: "creami-35-banana-cream-pie" },
-      Sunday: { mainId: "af-11-greek-lemon-chicken-zucchini", sideId: "af-21-cauliflower-buffalo-bites", creamiId: "creami-36-orange-creamsicle" }
-    },
+    createEmptyWeek(),
+    createEmptyWeek(),
     createEmptyWeek(),
     createEmptyWeek()
   ];
