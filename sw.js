@@ -1,11 +1,11 @@
 /* Maschoff Home — Offline-First Service Worker */
-const CACHE_NAME = "maschoff-home-v5";
+const CACHE_NAME = "maschoff-home-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./recipes.js",
-  "./app.js",
+  "./styles.css?v=6",
+  "./recipes.js?v=6",
+  "./app.js?v=6",
   "./manifest.json",
   "./icon.svg",
   "./icon-180.png",
@@ -45,10 +45,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin app shell: network-first so updates show immediately, with instant offline cache fallback
+  // Same-origin app shell: network-first (bypassing stale HTTP cache) with offline fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: "no-store" }))
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
