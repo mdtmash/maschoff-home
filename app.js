@@ -91,10 +91,12 @@
   const CLIENT_ID = "c-" + Math.random().toString(36).slice(2, 10);
   const DEFAULT_CLOUD_SYNC_URL = "https://maschoff-home-default-rtdb.firebaseio.com";
   let householdCode = (safeGetStorage("maschoff_household_code") || "MASCHOFF-HOME").toUpperCase();
+  let kitchenName = safeGetStorage("maschoff_kitchen_name") || "Maschoff Home";
   const cloudSyncDisabled = safeGetStorage("maschoff_cloud_sync_disabled") === "true";
   const storedCloudUrl = (safeGetStorage("maschoff_cloud_sync_url") || "").trim().replace(/\/+$/, "");
   let cloudSyncUrl = cloudSyncDisabled ? "" : (storedCloudUrl || DEFAULT_CLOUD_SYNC_URL);
   let currentTheme = safeGetStorage("maschoff_theme") || "light";
+  let forceWelcomeSetup = false;
 
   let appState = {
     groceries: cloneDeep(DEFAULT_STARTER_GROCERIES),
@@ -423,9 +425,9 @@
 
     if (!cloudSyncUrl) {
       dot.className = "w-2 h-2 rounded-full bg-[#968F84] shrink-0";
-      label.textContent = "Local • Tap for Live Sync";
+      label.textContent = "Private on this phone";
       if (badge) {
-        badge.textContent = "Local Only";
+        badge.textContent = "Private (Local)";
         badge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold surface-subtle text-muted shrink-0";
       }
       if (syncNowBtn) syncNowBtn.classList.add("hidden");
@@ -2332,10 +2334,20 @@
   function processUrlParameters() {
     try {
       const params = new URLSearchParams(window.location.search);
+      const setupParam = params.get("setup");
+      if (setupParam === "new") {
+        forceWelcomeSetup = true;
+      }
+
       const codeParam = params.get("code");
       if (codeParam && codeParam.trim()) {
         householdCode = codeParam.trim().toUpperCase();
         safeSetStorage("maschoff_household_code", householdCode);
+        safeSetStorage("maschoff_setup_done", "true");
+        if (householdCode === "MASCHOFF-HOME") {
+          kitchenName = "Maschoff Home";
+          safeSetStorage("maschoff_kitchen_name", kitchenName);
+        }
       }
 
       const rtdbParam = params.get("rtdb");
@@ -2343,6 +2355,7 @@
         cloudSyncUrl = rtdbParam.trim().replace(/\/+$/, "");
         safeRemoveStorage("maschoff_cloud_sync_disabled");
         safeSetStorage("maschoff_cloud_sync_url", cloudSyncUrl);
+        safeSetStorage("maschoff_setup_done", "true");
         showToast(`Connected Live Sync for ${householdCode}!`);
       }
 
@@ -2365,7 +2378,7 @@
         if (items.length > 0) addItemsToGroceryList(items, false);
       }
 
-      if (codeParam || rtdbParam || syncPayload || addParam) {
+      if (setupParam || codeParam || rtdbParam || syncPayload || addParam) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     } catch (e) {}
@@ -2428,38 +2441,78 @@
     });
   }
 
+  function resetAppStateToDefaults() {
+    appState = {
+      groceries: cloneDeep(DEFAULT_STARTER_GROCERIES),
+      customRecipes: [],
+      weeks: cloneDeep(DEFAULT_WEEKS),
+      favorites: ["af-01-mayo-panko-haddock", "creami-25-choc-pb-cup", "creami-27-caramel-cow-tracks"],
+      updatedAt: 0
+    };
+  }
+
+  function updateHeaderIdentity() {
+    const titleEl = document.getElementById("headerKitchenName");
+    if (titleEl) titleEl.textContent = kitchenName || "Maschoff Home";
+    const codeTag = document.getElementById("topRightCodeTag");
+    if (codeTag) codeTag.textContent = householdCode;
+    const codeInput = document.getElementById("householdCodeInput");
+    if (codeInput) codeInput.value = householdCode;
+    const urlInput = document.getElementById("cloudSyncUrlInput");
+    if (urlInput) urlInput.value = cloudSyncUrl;
+  }
+
   // ==================== INITIALIZE ====================
   function initApp() {
     applyTheme(currentTheme);
-    loadStateFromStorage();
     processUrlParameters();
+
+    const hasExistingSetup = Boolean(
+      safeGetStorage("maschoff_setup_done") ||
+      safeGetStorage("maschoff_household_code") ||
+      safeGetStorage("maschoff_home_v6_MASCHOFF-HOME")
+    );
+    const needsWelcomeSetup = forceWelcomeSetup || !hasExistingSetup;
+
+    if (!needsWelcomeSetup) {
+      safeSetStorage("maschoff_setup_done", "true");
+      loadStateFromStorage();
+    } else {
+      // Hold off connecting to any cloud room until the new user chooses their own kitchen
+      stopCloudSyncStreams();
+      cloudSyncStatus = "local";
+    }
 
     const fullDateStr = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     document.getElementById("topRightDateLabel").textContent = fullDateStr;
-    document.getElementById("topRightCodeTag").textContent = householdCode;
-    document.getElementById("householdCodeInput").value = householdCode;
-    document.getElementById("cloudSyncUrlInput").value = cloudSyncUrl;
+    updateHeaderIdentity();
 
     updateCloudSyncUI();
     renderAllViews();
     setupCenterBottomVoiceDictation();
     setupModalBackdrops();
 
-    if (cloudSyncUrl) {
+    if (needsWelcomeSetup) {
+      document.getElementById("welcomeSetupModal").classList.remove("hidden");
+    } else if (cloudSyncUrl) {
       pullAndSubscribeCloudSync(true);
     }
 
     // Auto-reconnect & pull whenever iPhone unlocks or returns to the app
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && cloudSyncUrl) {
+      if (document.visibilityState === "visible" && cloudSyncUrl && document.getElementById("welcomeSetupModal").classList.contains("hidden")) {
         pullAndSubscribeCloudSync(false);
       }
     });
     window.addEventListener("focus", () => {
-      if (cloudSyncUrl) pullLatestFromCloud(false);
+      if (cloudSyncUrl && document.getElementById("welcomeSetupModal").classList.contains("hidden")) {
+        pullLatestFromCloud(false);
+      }
     });
     window.addEventListener("online", () => {
-      if (cloudSyncUrl) pullAndSubscribeCloudSync(false);
+      if (cloudSyncUrl && document.getElementById("welcomeSetupModal").classList.contains("hidden")) {
+        pullAndSubscribeCloudSync(false);
+      }
     });
 
     // Header Controls
@@ -2855,8 +2908,80 @@
     document.getElementById("saveImportedRecipeBtn").addEventListener("click", () => saveReviewedImportedRecipe(false));
     document.getElementById("saveAndPickGroceryBtn").addEventListener("click", () => saveReviewedImportedRecipe(true));
 
+    // First-Time Welcome / Kitchen Setup Controls
+    document.getElementById("welcomeStartPrivateBtn").addEventListener("click", async () => {
+      const rawName = (document.getElementById("welcomePrivateNameInput").value || "").trim();
+      const enableOwnSync = document.getElementById("welcomePrivateSyncCheck").checked;
+      const cleanName = rawName || "My Kitchen";
+      const slug = cleanName.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 14) || "MY-KITCHEN";
+      const uniqueSuffix = Math.floor(1000 + Math.random() * 9000);
+      const newCode = `${slug}-${uniqueSuffix}`;
+
+      kitchenName = cleanName;
+      householdCode = newCode;
+      safeSetStorage("maschoff_kitchen_name", kitchenName);
+      safeSetStorage("maschoff_household_code", householdCode);
+      safeSetStorage("maschoff_setup_done", "true");
+
+      resetAppStateToDefaults();
+      loadStateFromStorage();
+
+      if (enableOwnSync) {
+        cloudSyncUrl = DEFAULT_CLOUD_SYNC_URL;
+        safeRemoveStorage("maschoff_cloud_sync_disabled");
+        safeSetStorage("maschoff_cloud_sync_url", cloudSyncUrl);
+      } else {
+        cloudSyncUrl = "";
+        safeSetStorage("maschoff_cloud_sync_disabled", "true");
+        safeRemoveStorage("maschoff_cloud_sync_url");
+        stopCloudSyncStreams();
+        cloudSyncStatus = "local";
+      }
+
+      saveState(true);
+      updateHeaderIdentity();
+      updateCloudSyncUI();
+      renderAllViews();
+      document.getElementById("welcomeSetupModal").classList.add("hidden");
+
+      if (enableOwnSync) {
+        await pullAndSubscribeCloudSync(true);
+        showToast(`Created your private room: ${householdCode}`);
+      } else {
+        showToast(`Welcome to ${kitchenName}! Saved privately on this phone.`);
+      }
+    });
+
+    document.getElementById("welcomeJoinBtn").addEventListener("click", async () => {
+      const joinCode = (document.getElementById("welcomeJoinCodeInput").value || "").trim().toUpperCase();
+      if (!joinCode) {
+        showToast("Enter a Household Code (e.g., MASCHOFF-HOME)", true);
+        return;
+      }
+      householdCode = joinCode;
+      kitchenName = joinCode === "MASCHOFF-HOME" ? "Maschoff Home" : joinCode;
+      cloudSyncUrl = DEFAULT_CLOUD_SYNC_URL;
+
+      safeSetStorage("maschoff_household_code", householdCode);
+      safeSetStorage("maschoff_kitchen_name", kitchenName);
+      safeSetStorage("maschoff_setup_done", "true");
+      safeRemoveStorage("maschoff_cloud_sync_disabled");
+      safeSetStorage("maschoff_cloud_sync_url", cloudSyncUrl);
+
+      resetAppStateToDefaults();
+      loadStateFromStorage();
+      updateHeaderIdentity();
+      updateCloudSyncUI();
+      renderAllViews();
+      document.getElementById("welcomeSetupModal").classList.add("hidden");
+
+      await pullAndSubscribeCloudSync(false);
+      showToast(`Joined & synced with ${householdCode}!`);
+    });
+
     // Household & Real-Time Cloud Sync Controls
     document.getElementById("saveCloudSyncBtn").addEventListener("click", async () => {
+      const prevCode = householdCode;
       const codeVal = document.getElementById("householdCodeInput").value.trim().toUpperCase();
       const urlVal = document.getElementById("cloudSyncUrlInput").value.trim().replace(/\/+$/, "");
       if (!codeVal) {
@@ -2865,7 +2990,17 @@
       }
       householdCode = codeVal;
       safeSetStorage("maschoff_household_code", householdCode);
-      document.getElementById("topRightCodeTag").textContent = householdCode;
+      safeSetStorage("maschoff_setup_done", "true");
+      if (codeVal === "MASCHOFF-HOME") {
+        kitchenName = "Maschoff Home";
+        safeSetStorage("maschoff_kitchen_name", kitchenName);
+      }
+
+      if (codeVal !== prevCode) {
+        resetAppStateToDefaults();
+        loadStateFromStorage();
+      }
+      updateHeaderIdentity();
 
       if (urlVal) {
         if (!/^https:\/\/.+firebaseio\.com$/i.test(urlVal) && !/^https:\/\/.+firebasedatabase\.app$/i.test(urlVal)) {
@@ -2874,6 +3009,7 @@
         cloudSyncUrl = urlVal;
         safeRemoveStorage("maschoff_cloud_sync_disabled");
         safeSetStorage("maschoff_cloud_sync_url", cloudSyncUrl);
+        renderAllViews();
         await pullAndSubscribeCloudSync(true);
         showToast("Live Cloud Sync saved & connected!");
       } else {
@@ -2881,12 +3017,17 @@
         safeSetStorage("maschoff_cloud_sync_disabled", "true");
         safeRemoveStorage("maschoff_cloud_sync_url");
         stopCloudSyncStreams();
-        loadStateFromStorage();
         renderAllViews();
         cloudSyncStatus = "local";
         updateCloudSyncUI();
-        showToast(`Saved Household Code: ${householdCode}`);
+        showToast(`Saved private room: ${householdCode}`);
       }
+    });
+
+    document.getElementById("copyFamilyFreshLinkBtn").addEventListener("click", () => {
+      const baseUrl = window.location.href.split("?")[0];
+      const freshUrl = `${baseUrl}?setup=new`;
+      copyTextToClipboard(freshUrl, "Copied Family Link! Anyone who opens it starts their own separate kitchen.");
     });
 
     document.getElementById("syncNowBtn").addEventListener("click", async () => {

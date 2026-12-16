@@ -1,5 +1,5 @@
 /* Maschoff Home — Offline-First Service Worker */
-const CACHE_NAME = "maschoff-home-v2";
+const CACHE_NAME = "maschoff-home-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
