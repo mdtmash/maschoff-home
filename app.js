@@ -89,8 +89,11 @@
 
   // ==================== STATE ====================
   const CLIENT_ID = "c-" + Math.random().toString(36).slice(2, 10);
+  const DEFAULT_CLOUD_SYNC_URL = "https://maschoff-home-default-rtdb.firebaseio.com";
   let householdCode = (safeGetStorage("maschoff_household_code") || "MASCHOFF-HOME").toUpperCase();
-  let cloudSyncUrl = (safeGetStorage("maschoff_cloud_sync_url") || "").trim().replace(/\/+$/, "");
+  const cloudSyncDisabled = safeGetStorage("maschoff_cloud_sync_disabled") === "true";
+  const storedCloudUrl = (safeGetStorage("maschoff_cloud_sync_url") || "").trim().replace(/\/+$/, "");
+  let cloudSyncUrl = cloudSyncDisabled ? "" : (storedCloudUrl || DEFAULT_CLOUD_SYNC_URL);
   let currentTheme = safeGetStorage("maschoff_theme") || "light";
 
   let appState = {
@@ -134,6 +137,9 @@
   // Cloud Sync runtime state
   let syncEventSource = null;
   let syncPushTimer = null;
+  let syncReconnectTimer = null;
+  let syncFallbackPollTimer = null;
+  let syncReconnectAttempts = 0;
   let cloudSyncStatus = cloudSyncUrl ? "connecting" : "local";
 
   // ==================== DATE & RECIPE HELPERS ====================
@@ -381,8 +387,10 @@
     } catch (e) {}
   }
 
-  function saveState(skipCloudPush) {
-    appState.updatedAt = Date.now();
+  function saveState(skipCloudPush, preserveTimestamp) {
+    if (!preserveTimestamp) {
+      appState.updatedAt = Date.now();
+    }
     try {
       safeSetStorage(getStorageKey(), JSON.stringify({
         groceries: appState.groceries,
@@ -429,8 +437,10 @@
     if (disconnectBtn) disconnectBtn.classList.remove("hidden");
 
     if (cloudSyncStatus === "connected") {
-      dot.className = "w-2 h-2 rounded-full bg-[#16A34A] sync-dot-live";
-      label.textContent = `Live Sync • ${householdCode}`;
+      dot.className = "w-2 h-2 rounded-full bg-[#16A34A] sync-dot-live shrink-0";
+      label.textContent = householdCode === "MASCHOFF-HOME"
+        ? "Live Sync • Connected with Dee"
+        : `Live Sync • ${householdCode}`;
       if (badge) {
         badge.textContent = "Live Connected";
         badge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-forest text-white shrink-0";
@@ -465,7 +475,7 @@
     if (Array.isArray(remoteData.favorites)) appState.favorites = remoteData.favorites;
     appState.updatedAt = remoteData.updatedAt || Date.now();
 
-    saveState(true);
+    saveState(true, true);
     renderAllViews();
   }
 
@@ -503,11 +513,44 @@
     }, 350);
   }
 
-  async function pullAndSubscribeCloudSync(forcePushIfEmpty) {
+  function stopCloudSyncStreams() {
+    clearTimeout(syncReconnectTimer);
+    clearInterval(syncFallbackPollTimer);
+    syncFallbackPollTimer = null;
     if (syncEventSource) {
       try { syncEventSource.close(); } catch (e) {}
       syncEventSource = null;
     }
+  }
+
+  async function pullLatestFromCloud(seedIfEmpty) {
+    const endpoint = getCloudRoomEndpoint();
+    if (!endpoint) return false;
+    try {
+      const res = await fetch(endpoint, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const remoteData = await res.json();
+      if (remoteData && typeof remoteData === "object" && remoteData.updatedAt) {
+        if (remoteData.updatedAt > (appState.updatedAt || 0)) {
+          applyRemoteState(remoteData);
+        } else if ((appState.updatedAt || 0) > remoteData.updatedAt) {
+          await pushStateToCloud();
+        }
+      } else if (seedIfEmpty) {
+        await pushStateToCloud();
+      }
+      cloudSyncStatus = "connected";
+      updateCloudSyncUI();
+      return true;
+    } catch (e) {
+      cloudSyncStatus = "error";
+      updateCloudSyncUI();
+      return false;
+    }
+  }
+
+  async function pullAndSubscribeCloudSync(forcePushIfEmpty) {
+    stopCloudSyncStreams();
 
     const endpoint = getCloudRoomEndpoint();
     if (!endpoint) {
@@ -519,42 +562,56 @@
     cloudSyncStatus = "connecting";
     updateCloudSyncUI();
 
-    try {
-      const res = await fetch(endpoint);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const remoteData = await res.json();
-      if (remoteData && typeof remoteData === "object" && remoteData.updatedAt) {
-        if (remoteData.updatedAt > (appState.updatedAt || 0)) {
-          applyRemoteState(remoteData);
-        } else if (forcePushIfEmpty || (appState.updatedAt || 0) > remoteData.updatedAt) {
-          await pushStateToCloud();
-        }
-      } else if (forcePushIfEmpty) {
-        await pushStateToCloud();
-      }
-      cloudSyncStatus = "connected";
-      updateCloudSyncUI();
-
-      // Open Server-Sent Events stream for real-time updates from Firebase RTDB
-      if (typeof window.EventSource !== "undefined") {
-        syncEventSource = new EventSource(endpoint);
-        syncEventSource.addEventListener("put", (evt) => {
-          try {
-            const msg = JSON.parse(evt.data);
-            if (msg && msg.path === "/" && msg.data) {
-              applyRemoteState(msg.data);
-            }
-          } catch (e) {}
-        });
-        syncEventSource.onerror = () => {
-          cloudSyncStatus = "error";
-          updateCloudSyncUI();
-        };
-      }
-    } catch (e) {
-      cloudSyncStatus = "error";
-      updateCloudSyncUI();
+    const ok = await pullLatestFromCloud(true || forcePushIfEmpty);
+    if (!ok) {
+      scheduleCloudReconnect();
+      return;
     }
+
+    syncReconnectAttempts = 0;
+
+    // Open Server-Sent Events stream for instant real-time updates from Firebase RTDB
+    if (typeof window.EventSource !== "undefined") {
+      syncEventSource = new EventSource(endpoint);
+      syncEventSource.addEventListener("put", (evt) => {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg && msg.path === "/" && msg.data) {
+            applyRemoteState(msg.data);
+          }
+          cloudSyncStatus = "connected";
+          syncReconnectAttempts = 0;
+          updateCloudSyncUI();
+        } catch (e) {}
+      });
+      syncEventSource.addEventListener("patch", () => {
+        pullLatestFromCloud(false);
+      });
+      syncEventSource.onerror = () => {
+        cloudSyncStatus = "error";
+        updateCloudSyncUI();
+        scheduleCloudReconnect();
+      };
+    }
+
+    // Gentle safety-net poll every 12s while visible (protects iPhone PWAs if Safari suspends SSE)
+    syncFallbackPollTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && cloudSyncUrl && navigator.onLine !== false) {
+        pullLatestFromCloud(false);
+      }
+    }, 12000);
+  }
+
+  function scheduleCloudReconnect() {
+    if (!cloudSyncUrl) return;
+    clearTimeout(syncReconnectTimer);
+    const delayMs = Math.min(15000, 3000 * Math.pow(1.6, syncReconnectAttempts));
+    syncReconnectAttempts = Math.min(syncReconnectAttempts + 1, 5);
+    syncReconnectTimer = setTimeout(() => {
+      if (cloudSyncUrl && document.visibilityState === "visible") {
+        pullAndSubscribeCloudSync(false);
+      }
+    }, delayMs);
   }
 
   // ==================== VIEW 1: HOME / SHOPPING LIST ====================
@@ -2284,6 +2341,7 @@
       const rtdbParam = params.get("rtdb");
       if (rtdbParam && rtdbParam.trim()) {
         cloudSyncUrl = rtdbParam.trim().replace(/\/+$/, "");
+        safeRemoveStorage("maschoff_cloud_sync_disabled");
         safeSetStorage("maschoff_cloud_sync_url", cloudSyncUrl);
         showToast(`Connected Live Sync for ${householdCode}!`);
       }
@@ -2388,8 +2446,21 @@
     setupModalBackdrops();
 
     if (cloudSyncUrl) {
-      pullAndSubscribeCloudSync(false);
+      pullAndSubscribeCloudSync(true);
     }
+
+    // Auto-reconnect & pull whenever iPhone unlocks or returns to the app
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && cloudSyncUrl) {
+        pullAndSubscribeCloudSync(false);
+      }
+    });
+    window.addEventListener("focus", () => {
+      if (cloudSyncUrl) pullLatestFromCloud(false);
+    });
+    window.addEventListener("online", () => {
+      if (cloudSyncUrl) pullAndSubscribeCloudSync(false);
+    });
 
     // Header Controls
     document.getElementById("themeToggleBtn").addEventListener("click", () => {
@@ -2801,16 +2872,15 @@
           showToast("Tip: Firebase RTDB URLs usually end in .firebaseio.com or .firebasedatabase.app", true);
         }
         cloudSyncUrl = urlVal;
+        safeRemoveStorage("maschoff_cloud_sync_disabled");
         safeSetStorage("maschoff_cloud_sync_url", cloudSyncUrl);
         await pullAndSubscribeCloudSync(true);
         showToast("Live Cloud Sync saved & connected!");
       } else {
         cloudSyncUrl = "";
+        safeSetStorage("maschoff_cloud_sync_disabled", "true");
         safeRemoveStorage("maschoff_cloud_sync_url");
-        if (syncEventSource) {
-          try { syncEventSource.close(); } catch (e) {}
-          syncEventSource = null;
-        }
+        stopCloudSyncStreams();
         loadStateFromStorage();
         renderAllViews();
         cloudSyncStatus = "local";
@@ -2820,18 +2890,17 @@
     });
 
     document.getElementById("syncNowBtn").addEventListener("click", async () => {
+      await pullLatestFromCloud(true);
       await pushStateToCloud();
       showToast("Synced with cloud!");
     });
 
     document.getElementById("disconnectCloudSyncBtn").addEventListener("click", () => {
       cloudSyncUrl = "";
+      safeSetStorage("maschoff_cloud_sync_disabled", "true");
       safeRemoveStorage("maschoff_cloud_sync_url");
       document.getElementById("cloudSyncUrlInput").value = "";
-      if (syncEventSource) {
-        try { syncEventSource.close(); } catch (e) {}
-        syncEventSource = null;
-      }
+      stopCloudSyncStreams();
       cloudSyncStatus = "local";
       updateCloudSyncUI();
       showToast("Disconnected Live Cloud Sync (local data preserved).");
