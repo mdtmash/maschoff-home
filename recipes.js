@@ -505,222 +505,222 @@
       id: "creami-25-choc-pb-cup",
       category: "Ninja CREAMi XL 24 oz",
       title: "PB Chocolate Creami XL",
-      time: "24 oz",
-      calories: "430 kcal",
-      protein: "52g Protein",
+      time: "24 oz XL",
+      calories: "585 kcal",
+      protein: "72g Protein",
       ingredients: [
-        { name: "Fairlife 2% Chocolate Milk (XL)", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Chocolate or PB protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "PB2 powdered peanut butter", qty: 2, unit: "tbsp", aisle: "Pantry" },
-        { name: "SF chocolate fudge instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Reese's Thin or mini chocolate chips", qty: 1, unit: "pack", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% Chocolate Milk (XL)", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Chocolate or PB protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "PB2 powdered peanut butter", qty: 3, unit: "tbsp", aisle: "Pantry" },
+        { name: "SF chocolate fudge instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Reese's Thin or mini chocolate chips", qty: 1.5, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% Chocolate Milk, 1 scoop protein, 2 tbsp PB2, 1 tbsp SF chocolate fudge pudding mix, and a pinch of salt.\nFreeze flat in a 24 oz XL tub for 24 hours.\nTemper 5-10 mins, then run CreamiFit + Re-spin.\nAdd chopped Reese's Thin or mini chocolate chips on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% Chocolate Milk, 1.5 scoops protein, 3 tbsp PB2, 1.5 tbsp SF chocolate fudge pudding mix, and a pinch of salt.\nFreeze flat in a 24 oz XL tub for 24 hours (fills right under the MAX FILL line).\nTemper 5-10 mins, then run CreamiFit + Re-spin.\nAdd chopped Reese's Thin or mini chocolate chips on Mix-In."
     },
     {
       id: "creami-26-cookies-and-cream",
       category: "Ninja CREAMi XL 24 oz",
       title: "Cookies & Cream Creami XL",
-      time: "24 oz",
-      calories: "370 kcal",
-      protein: "48g Protein",
+      time: "24 oz XL",
+      calories: "525 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Cookies & Cream or vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF vanilla instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Vanilla extract", qty: 0.5, unit: "tsp", aisle: "Pantry" },
-        { name: "Oreo Thins", qty: 2, unit: "cookies", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Cookies & Cream or vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF vanilla instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Vanilla extract", qty: 0.75, unit: "tsp", aisle: "Pantry" },
+        { name: "Oreo Thins", qty: 3, unit: "cookies", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop Cookies & Cream/vanilla protein, 1 tbsp SF vanilla pudding mix, and 0.5 tsp vanilla extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin.\nPulse 2 crushed Oreo Thins on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops Cookies & Cream/vanilla protein, 1.5 tbsp SF vanilla pudding mix, and 3/4 tsp vanilla extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin.\nPulse 3 crushed Oreo Thins on Mix-In."
     },
     {
       id: "creami-27-caramel-cow-tracks",
       category: "Ninja CREAMi XL 24 oz",
       title: "Caramel Cow Tracks Creami XL",
-      time: "24 oz",
-      calories: "420 kcal",
-      protein: "48g Protein",
+      time: "24 oz XL",
+      calories: "565 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Vanilla or salted caramel protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF butterscotch instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "SF caramel syrup & SF caramel sauce", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
-        { name: "Mini chocolate caramel cups", qty: 2, unit: "cups", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Vanilla or salted caramel protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF butterscotch instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "SF caramel syrup & SF caramel sauce", qty: 2, unit: "tbsp", aisle: "Pantry" },
+        { name: "Mini chocolate caramel cups", qty: 3, unit: "cups", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop vanilla/salted caramel protein, 1 tbsp SF butterscotch pudding mix, and 1.5 tbsp SF caramel syrup.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin.\nPulse mini chocolate caramel cups on Mix-In, then hand-swirl SF caramel sauce."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops vanilla/salted caramel protein, 1.5 tbsp SF butterscotch pudding mix, and 2 tbsp SF caramel syrup.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin.\nPulse 3 mini chocolate caramel cups on Mix-In, then hand-swirl SF caramel sauce."
     },
     {
       id: "creami-28-strawberries-cream-cheesecake",
       category: "Ninja CREAMi XL 24 oz",
       title: "Strawberries & Cream Cheesecake",
-      time: "24 oz",
-      calories: "370 kcal",
-      protein: "50g Protein",
+      time: "24 oz XL",
+      calories: "530 kcal",
+      protein: "70g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Nonfat Greek yogurt", qty: 0.33, unit: "cup", aisle: "Dairy" },
-        { name: "Vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF cheesecake instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Diced fresh strawberries", qty: 0.5, unit: "cup", aisle: "Produce" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Nonfat Greek yogurt", qty: 0.5, unit: "cup", aisle: "Dairy" },
+        { name: "Vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF cheesecake instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Diced fresh strawberries", qty: 0.75, unit: "cup", aisle: "Produce" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1/3 cup nonfat Greek yogurt, 1 scoop vanilla protein, and 1 tbsp SF cheesecake pudding mix.\nFold in 0.5 cup diced strawberries and freeze flat in a 24 oz XL tub.\nRun Lite Ice Cream + Re-spin."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1/2 cup nonfat Greek yogurt, 1.5 scoops vanilla protein, and 1.5 tbsp SF cheesecake pudding mix.\nFold in 3/4 cup diced strawberries and freeze flat in a 24 oz XL tub.\nRun Lite Ice Cream + Re-spin."
     },
     {
       id: "creami-29-mint-chocolate-chip",
       category: "Ninja CREAMi XL 24 oz",
       title: "Mint Chocolate Chip Creami XL",
-      time: "24 oz",
-      calories: "360 kcal",
-      protein: "49g Protein",
+      time: "24 oz XL",
+      calories: "515 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF vanilla instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Peppermint extract", qty: 0.25, unit: "tsp", aisle: "Pantry" },
-        { name: "Dark chocolate shavings", qty: 1, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF vanilla instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Peppermint extract", qty: 0.5, unit: "tsp", aisle: "Pantry" },
+        { name: "Dark chocolate shavings", qty: 1.5, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop vanilla protein, 1 tbsp SF vanilla pudding mix, and 1/4 tsp peppermint extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse dark chocolate shavings on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops vanilla protein, 1.5 tbsp SF vanilla pudding mix, and 1/2 tsp peppermint extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse dark chocolate shavings on Mix-In."
     },
     {
       id: "creami-30-peanut-butter-cookie-dough",
       category: "Ninja CREAMi XL 24 oz",
       title: "Peanut Butter Cookie Dough",
-      time: "24 oz",
-      calories: "410 kcal",
-      protein: "50g Protein",
+      time: "24 oz XL",
+      calories: "575 kcal",
+      protein: "71g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "PB2 powdered peanut butter", qty: 2, unit: "tbsp", aisle: "Pantry" },
-        { name: "SF vanilla instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Oat/PB cookie dough bites", qty: 2, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "PB2 powdered peanut butter", qty: 3, unit: "tbsp", aisle: "Pantry" },
+        { name: "SF vanilla instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Oat/PB cookie dough bites", qty: 3, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop vanilla protein, 2 tbsp PB2, and 1 tbsp SF vanilla pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse oat/PB cookie dough bites on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops vanilla protein, 3 tbsp PB2, and 1.5 tbsp SF vanilla pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse oat/PB cookie dough bites on Mix-In."
     },
     {
       id: "creami-31-cake-batter-sprinkles",
       category: "Ninja CREAMi XL 24 oz",
       title: "Cake Batter Sprinkles",
-      time: "24 oz",
-      calories: "350 kcal",
-      protein: "48g Protein",
+      time: "24 oz XL",
+      calories: "495 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Birthday cake or vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF white chocolate instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Almond extract", qty: 0.5, unit: "tsp", aisle: "Pantry" },
-        { name: "Rainbow sprinkles", qty: 1, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Birthday cake or vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF white chocolate instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Almond extract", qty: 0.75, unit: "tsp", aisle: "Pantry" },
+        { name: "Rainbow sprinkles", qty: 1.5, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop birthday cake/vanilla protein, 1 tbsp SF white chocolate pudding mix, and 0.5 tsp almond extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then add rainbow sprinkles on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops birthday cake/vanilla protein, 1.5 tbsp SF white chocolate pudding mix, and 3/4 tsp almond extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then add rainbow sprinkles on Mix-In."
     },
     {
       id: "creami-32-salted-caramel-pretzel",
       category: "Ninja CREAMi XL 24 oz",
       title: "Salted Caramel Pretzel",
-      time: "24 oz",
-      calories: "380 kcal",
-      protein: "48g Protein",
+      time: "24 oz XL",
+      calories: "530 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Salted caramel or vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF butterscotch instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "SF caramel syrup & sea salt", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Crushed pretzels", qty: 2, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Salted caramel or vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF butterscotch instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "SF caramel syrup & sea salt", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Crushed pretzels", qty: 3, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop salted caramel/vanilla protein, 1 tbsp SF butterscotch pudding mix, 1 tbsp SF caramel syrup, and pinch sea salt.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then add crushed pretzels on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops salted caramel/vanilla protein, 1.5 tbsp SF butterscotch pudding mix, 1.5 tbsp SF caramel syrup, and pinch sea salt.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then add crushed pretzels on Mix-In."
     },
     {
       id: "creami-33-pineapple-dole-whip",
       category: "Ninja CREAMi XL 24 oz",
       title: "Pineapple Dole Whip Protein",
-      time: "24 oz",
-      calories: "320 kcal",
-      protein: "32g Protein",
+      time: "24 oz XL",
+      calories: "460 kcal",
+      protein: "46g Protein",
       ingredients: [
-        { name: "Pineapple chunks in 100% juice", qty: 10, unit: "oz", aisle: "Pantry" },
-        { name: "Light coconut milk or Fairlife milk", qty: 0.25, unit: "cup", aisle: "Dairy" },
-        { name: "Vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" }
+        { name: "Pineapple chunks in 100% juice", qty: 14, unit: "oz", aisle: "Pantry" },
+        { name: "Light coconut milk or Fairlife milk", qty: 0.5, unit: "cup", aisle: "Dairy" },
+        { name: "Vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" }
       ],
-      steps: "Blend 10 oz pineapple chunks in juice, 1/4 cup light coconut milk or Fairlife milk, and 1 scoop vanilla protein until completely smooth.\nFreeze flat in a 24 oz XL tub.\nTemper 5-10 mins and run Lite Ice Cream + Re-spin."
+      steps: "Blend 14 oz pineapple chunks in juice, 1/2 cup light coconut milk or Fairlife milk, and 1.5 scoops vanilla protein until completely smooth.\nFreeze flat in a 24 oz XL tub.\nTemper 5-10 mins and run Lite Ice Cream + Re-spin."
     },
     {
       id: "creami-34-butter-pecan",
       category: "Ninja CREAMi XL 24 oz",
       title: "Butter Pecan Creami XL",
-      time: "24 oz",
-      calories: "395 kcal",
-      protein: "47g Protein",
+      time: "24 oz XL",
+      calories: "550 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Vanilla or caramel protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF butterscotch instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Maple extract", qty: 0.25, unit: "tsp", aisle: "Pantry" },
-        { name: "Chopped toasted pecans", qty: 1.5, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Vanilla or caramel protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF butterscotch instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Maple extract", qty: 0.5, unit: "tsp", aisle: "Pantry" },
+        { name: "Chopped toasted pecans", qty: 2, unit: "tbsp", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop vanilla/caramel protein, 1 tbsp SF butterscotch pudding mix, and 1/4 tsp maple extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse chopped toasted pecans on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops vanilla/caramel protein, 1.5 tbsp SF butterscotch pudding mix, and 1/2 tsp maple extract.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse chopped toasted pecans on Mix-In."
     },
     {
       id: "creami-35-banana-cream-pie",
       category: "Ninja CREAMi XL 24 oz",
       title: "Banana Cream Pie",
-      time: "24 oz",
-      calories: "385 kcal",
-      protein: "47g Protein",
+      time: "24 oz XL",
+      calories: "545 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Ripe banana (mashed)", qty: 0.5, unit: "whole", aisle: "Produce" },
-        { name: "Vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF banana cream instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Graham cracker sheet (crushed)", qty: 1, unit: "sheet", aisle: "Snacks & Mix-Ins" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Ripe banana (mashed)", qty: 0.75, unit: "whole", aisle: "Produce" },
+        { name: "Vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF banana cream instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Graham cracker sheets (crushed)", qty: 1.5, unit: "sheets", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Blend or whisk 1.5 cups Fairlife 2% White Milk, 1/2 ripe mashed banana, 1 scoop vanilla protein, and 1 tbsp SF banana cream pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse 1 crushed graham cracker on Mix-In."
+      steps: "Blend or whisk 2 cups (16 oz) Fairlife 2% White Milk, 3/4 ripe mashed banana, 1.5 scoops vanilla protein, and 1.5 tbsp SF banana cream pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then pulse 1.5 crushed graham cracker sheets on Mix-In."
     },
     {
       id: "creami-36-orange-creamsicle",
       category: "Ninja CREAMi XL 24 oz",
       title: "Orange Creamsicle",
-      time: "24 oz",
-      calories: "340 kcal",
-      protein: "43g Protein",
+      time: "24 oz XL",
+      calories: "475 kcal",
+      protein: "58g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1, unit: "cup", aisle: "Dairy" },
+        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
         { name: "Diet orange soda or orange juice", qty: 0.5, unit: "cup", aisle: "Dairy" },
-        { name: "Vanilla protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF vanilla instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Orange extract", qty: 0.25, unit: "tsp", aisle: "Pantry" }
+        { name: "Vanilla protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF vanilla instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Orange extract", qty: 0.5, unit: "tsp", aisle: "Pantry" }
       ],
-      steps: "Whisk 1 cup Fairlife 2% White Milk, 1/2 cup diet orange soda or orange juice, 1/4 tsp orange extract, 1 scoop vanilla protein, and 1 tbsp SF vanilla pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun Lite Ice Cream + Re-spin."
+      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1/2 cup diet orange soda or orange juice, 1/2 tsp orange extract, 1.5 scoops vanilla protein, and 1.5 tbsp SF vanilla pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun Lite Ice Cream + Re-spin."
     },
     {
       id: "creami-37-cinnamon-roll-swirl",
       category: "Ninja CREAMi XL 24 oz",
       title: "Cinnamon Roll Swirl",
-      time: "24 oz",
-      calories: "355 kcal",
-      protein: "48g Protein",
+      time: "24 oz XL",
+      calories: "495 kcal",
+      protein: "64g Protein",
       ingredients: [
-        { name: "Fairlife 2% White Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Vanilla or snickerdoodle protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "SF vanilla instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "Ground cinnamon & SF maple syrup", qty: 0.5, unit: "tsp", aisle: "Pantry" }
+        { name: "Fairlife 2% White Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Vanilla or snickerdoodle protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "SF vanilla instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "Ground cinnamon & SF maple syrup", qty: 0.75, unit: "tsp", aisle: "Pantry" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% White Milk, 1 scoop vanilla/snickerdoodle protein, 1 tbsp SF vanilla pudding mix, and 1/2 tsp cinnamon.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then swirl in SF maple/cinnamon glaze."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% White Milk, 1.5 scoops vanilla/snickerdoodle protein, 1.5 tbsp SF vanilla pudding mix, and 3/4 tsp cinnamon.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then swirl in SF maple/cinnamon glaze."
     },
     {
       id: "creami-38-chocolate-fudge-brownie",
       category: "Ninja CREAMi XL 24 oz",
       title: "Chocolate Fudge Brownie",
-      time: "24 oz",
-      calories: "410 kcal",
-      protein: "51g Protein",
+      time: "24 oz XL",
+      calories: "565 kcal",
+      protein: "67g Protein",
       ingredients: [
-        { name: "Fairlife 2% Chocolate Milk", qty: 1.5, unit: "cups", aisle: "Dairy" },
-        { name: "Chocolate protein powder", qty: 1, unit: "scoop", aisle: "Pantry" },
-        { name: "Dark cocoa powder", qty: 1, unit: "tbsp", aisle: "Pantry" },
-        { name: "SF chocolate fudge instant pudding mix", qty: 1, unit: "tbsp", aisle: "Pantry" },
+        { name: "Fairlife 2% Chocolate Milk", qty: 2, unit: "cups", aisle: "Dairy" },
+        { name: "Chocolate protein powder", qty: 1.5, unit: "scoops", aisle: "Pantry" },
+        { name: "Dark cocoa powder", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
+        { name: "SF chocolate fudge instant pudding mix", qty: 1.5, unit: "tbsp", aisle: "Pantry" },
         { name: "Fiber One chocolate brownie", qty: 1, unit: "brownie", aisle: "Snacks & Mix-Ins" }
       ],
-      steps: "Whisk 1.5 cups Fairlife 2% Chocolate Milk, 1 scoop chocolate protein, 1 tbsp dark cocoa powder, and 1 tbsp SF chocolate fudge pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then add Fiber One brownie bites on Mix-In."
+      steps: "Whisk 2 cups (16 oz) Fairlife 2% Chocolate Milk, 1.5 scoops chocolate protein, 1.5 tbsp dark cocoa powder, and 1.5 tbsp SF chocolate fudge pudding mix.\nFreeze flat in a 24 oz XL tub.\nRun CreamiFit + Re-spin, then add Fiber One brownie bites on Mix-In."
     },
 
     // ==================== BOWLS & SKILLETS (2) ====================

@@ -1305,6 +1305,27 @@
         ? "scale-pill px-2.5 py-1 rounded-lg bg-forest text-white"
         : "scale-pill px-2 py-1 rounded-lg text-muted hover:text-ink";
     });
+
+    const recipe = findRecipeById(currentDetailRecipeId);
+    if (!recipe) return;
+    const baseProtein = parseNumberFromBadge(recipe.protein);
+    const baseCals = parseNumberFromBadge(recipe.calories);
+    const scaledProtein = baseProtein ? `${Math.round(baseProtein * detailScale)}g Protein` : (recipe.protein || "35g Protein");
+    const scaledCals = baseCals ? `🔥 ${Math.round(baseCals * detailScale)} kcal` : `🔥 ${recipe.calories || "300 kcal"}`;
+
+    document.getElementById("detailProteinBadge").textContent = scaledProtein;
+    document.getElementById("detailCalBadge").textContent = scaledCals;
+
+    if (recipe.category === "Ninja CREAMi XL 24 oz") {
+      const tubLabel = detailScale === 0.5
+        ? "12 oz (½ XL tub)"
+        : detailScale === 1
+          ? "24 oz (1 XL tub)"
+          : `${Math.round(24 * detailScale)} oz (${detailScale} XL tubs)`;
+      document.getElementById("detailTimeBadge").textContent = `🍨 ${tubLabel}`;
+    } else {
+      document.getElementById("detailTimeBadge").textContent = `⏱ ${recipe.time || "10 min"}`;
+    }
   }
 
   function renderDetailIngredients() {
