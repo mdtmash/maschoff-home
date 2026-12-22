@@ -4,6 +4,7 @@
 
   const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const SHORT_DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+  const MEAL_TYPES = ["Breakfast", "Lunch", "Dinner", "Side / Snack", "CREAMi XL"];
 
   const AISLES = [
     { name: "Produce", label: "Produce & Veggies", icon: "🥬" },
@@ -767,7 +768,7 @@
   function createEmptyWeek() {
     const w = {};
     DAYS.forEach(d => {
-      w[d] = { mainId: "", sideId: "", creamiId: "" };
+      w[d] = { meals: [] };
     });
     return w;
   }
@@ -782,6 +783,7 @@
   global.MASCHOFF_DATA = {
     DAYS,
     SHORT_DAYS,
+    MEAL_TYPES,
     AISLES,
     AISLE_NAMES,
     DEFAULT_CATALOG,

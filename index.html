@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body class="min-h-screen pb-28">
 
@@ -110,8 +110,8 @@
               </svg>
               <span>Pick Today's Ingredients for List</span>
             </button>
-            <button type="button" id="quickScheduleForDateBtn" class="text-xs font-bold text-terracotta hover:underline">
-              + Change Meals
+            <button type="button" id="quickScheduleForDateBtn" class="px-2.5 py-1 rounded-lg bg-terracotta-soft text-xs font-bold text-terracotta hover:opacity-85 transition">
+              + Add Meal
             </button>
           </div>
         </div>
@@ -448,20 +448,42 @@
   </nav>
 
   <!-- ==================== VOICE DICTATION DRAWER ==================== -->
-  <div id="voiceSheetOverlay" class="fixed inset-x-0 bottom-20 z-50 hidden px-4">
-    <div class="max-w-md mx-auto surface-card rounded-2xl p-4 border-2 border-[#C9572E] shadow-2xl space-y-2.5">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-terracotta animate-ping"></span>
-          <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Listening for Groceries...</span>
+  <div id="voiceSheetOverlay" class="fixed inset-x-0 bottom-20 z-50 hidden px-3 sm:px-4">
+    <div class="max-w-md mx-auto surface-card rounded-2xl p-4 border-2 border-[#C9572E] shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="voiceStatusDot" class="w-2.5 h-2.5 rounded-full bg-terracotta animate-ping shrink-0"></span>
+          <span id="voiceStatusLabel" class="text-xs font-bold uppercase tracking-wider text-terracotta truncate">Listening for Groceries...</span>
         </div>
-        <button type="button" id="closeVoiceSheetBtn" class="px-3 py-1 rounded-lg bg-terracotta text-xs font-bold">
-          Done
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="voiceToggleMicBtn" class="px-2.5 py-1 rounded-lg surface-subtle text-[11px] font-bold text-ink">
+            🎙️ Mic
+          </button>
+          <button type="button" id="closeVoiceSheetBtn" class="w-7 h-7 rounded-lg btn-soft flex items-center justify-center text-xs font-bold" aria-label="Close">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <p id="voiceHelperHint" class="text-[11px] text-muted leading-snug">
+        Speak items like <em>"2 lbs haddock, Fairlife chocolate milk, eggs"</em> — or tap the box and use your iPhone keyboard 🎙️ mic.
+      </p>
+
+      <textarea
+        id="voiceTranscriptInput"
+        rows="2"
+        placeholder="Spoken items appear here (separate with commas or 'and')..."
+        class="w-full px-3 py-2 rounded-xl surface-input-subtle text-sm font-medium"
+      ></textarea>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="voiceClearBtn" class="px-3 py-2 rounded-xl btn-soft text-xs font-semibold">
+          Clear
+        </button>
+        <button type="button" id="voiceAddItemsBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-forest text-xs sm:text-sm font-bold transition active:scale-95">
+          + Add to Shopping List
         </button>
       </div>
-      <p id="voiceLiveTranscript" class="text-sm font-medium text-ink min-h-[24px]">
-        Say items like "2 lbs haddock, Fairlife chocolate milk, panko"
-      </p>
     </div>
   </div>
 
@@ -597,7 +619,13 @@
         <button type="button" id="closeMealPickerBtn" class="w-9 h-9 rounded-xl btn-soft flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
-      <div class="px-5 pt-3 pb-2 space-y-2 border-b border-sand">
+      <div class="px-5 pt-3 pb-2.5 space-y-2.5 border-b border-sand">
+        <!-- Meal Type Selector -->
+        <div class="space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-muted">Meal Label</div>
+          <div id="mealPickerTypePills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
         <input
           id="mealPickerSearchInput"
           type="text"
@@ -605,13 +633,15 @@
           class="w-full px-3.5 py-2 rounded-xl surface-input-subtle text-sm"
         />
         <div class="flex items-center justify-between gap-2">
-          <div class="flex gap-1.5">
-            <button type="button" data-mp-mode="recommended" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-forest">Recommended</button>
-            <button type="button" data-mp-mode="favorites" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted">♥ Favorites</button>
-            <button type="button" data-mp-mode="all" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted">All</button>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" data-mp-mode="all" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-forest shrink-0">All</button>
+            <button type="button" data-mp-mode="favorites" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted shrink-0">♥ Favorites</button>
+            <button type="button" data-mp-mode="mains" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted shrink-0">Mains</button>
+            <button type="button" data-mp-mode="sides" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted shrink-0">Sides</button>
+            <button type="button" data-mp-mode="creami" class="mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted shrink-0">CREAMi</button>
           </div>
-          <button type="button" id="mealPickerClearSlotBtn" class="text-[11px] font-bold text-terracotta hover:underline">
-            Clear Slot
+          <button type="button" id="mealPickerClearSlotBtn" class="hidden text-[11px] font-bold text-terracotta hover:underline shrink-0">
+            Remove
           </button>
         </div>
       </div>
@@ -654,11 +684,13 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-ink mb-1">Meal Slot</label>
+            <label class="block text-xs font-bold text-ink mb-1">Meal Type</label>
             <select id="scheduleSlotSelect" class="w-full px-3 py-2.5 rounded-xl surface-input-subtle text-xs sm:text-sm font-semibold">
-              <option value="mainId">Main Dish</option>
-              <option value="sideId">Side / Snack</option>
-              <option value="creamiId">CREAMi XL Treat</option>
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Side / Snack">Side / Snack</option>
+              <option value="CREAMi XL">CREAMi XL</option>
             </select>
           </div>
         </div>
@@ -1021,7 +1053,7 @@
     <button type="button" id="toastUndoBtn" class="hidden text-[#F59E0B] font-extrabold underline shrink-0">Undo</button>
   </div>
 
-  <script src="./recipes.js?v=8"></script>
-  <script src="./app.js?v=8"></script>
+  <script src="./recipes.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
   const DATA = window.MASCHOFF_DATA;
   const DAYS = DATA.DAYS;
   const SHORT_DAYS = DATA.SHORT_DAYS;
+  const MEAL_TYPES = DATA.MEAL_TYPES || ["Breakfast", "Lunch", "Dinner", "Side / Snack", "CREAMi XL"];
   const AISLES = DATA.AISLES;
   const AISLE_NAMES = DATA.AISLE_NAMES;
   const DEFAULT_CATALOG = DATA.DEFAULT_CATALOG || {};
@@ -137,8 +138,8 @@
   let detailDoneSteps = new Set();
 
   let pickerItems = [];
-  let mealPickerTarget = null; // { weekIdx, day, slot }
-  let mealPickerMode = "recommended";
+  let mealPickerTarget = null; // { weekIdx, day, uid, mealType }
+  let mealPickerMode = "all";
   let recipePendingSchedule = null;
   let editingGroceryId = null;
   let editingCustomRecipeId = null;
@@ -162,16 +163,41 @@
     return [...custom, ...DEFAULT_RECIPES].filter(r => !deleted.has(r.id));
   }
 
+  function normalizeDayObject(dayObj) {
+    if (!dayObj || typeof dayObj !== "object") return { meals: [] };
+    if (Array.isArray(dayObj.meals)) {
+      return {
+        meals: dayObj.meals
+          .filter(m => m && m.recipeId)
+          .map((m, idx) => ({
+            uid: m.uid || `m-${idx}-${m.recipeId}`,
+            recipeId: m.recipeId,
+            mealType: m.mealType || "Dinner"
+          }))
+      };
+    }
+    // Migrate legacy { mainId, sideId, creamiId } seamlessly
+    const migrated = [];
+    if (dayObj.mainId) migrated.push({ uid: `m-main-${dayObj.mainId}`, recipeId: dayObj.mainId, mealType: "Dinner" });
+    if (dayObj.sideId) migrated.push({ uid: `m-side-${dayObj.sideId}`, recipeId: dayObj.sideId, mealType: "Side / Snack" });
+    if (dayObj.creamiId) migrated.push({ uid: `m-creami-${dayObj.creamiId}`, recipeId: dayObj.creamiId, mealType: "CREAMi XL" });
+    return { meals: migrated };
+  }
+
+  function ensureDayMealsArray(weekIdx, fullDay) {
+    if (!appState.weeks[weekIdx]) appState.weeks[weekIdx] = createEmptyWeek();
+    const normalized = normalizeDayObject(appState.weeks[weekIdx][fullDay]);
+    appState.weeks[weekIdx][fullDay] = normalized;
+    return normalized.meals;
+  }
+
   function removeRecipeFromWeeks(recipeId) {
     if (!Array.isArray(appState.weeks)) return;
-    appState.weeks.forEach(weekObj => {
+    appState.weeks.forEach((weekObj, wIdx) => {
       if (!weekObj) return;
       DAYS.forEach(day => {
-        const slots = weekObj[day];
-        if (!slots) return;
-        if (slots.mainId === recipeId) slots.mainId = "";
-        if (slots.sideId === recipeId) slots.sideId = "";
-        if (slots.creamiId === recipeId) slots.creamiId = "";
+        const meals = ensureDayMealsArray(wIdx, day);
+        appState.weeks[wIdx][day].meals = meals.filter(m => m.recipeId !== recipeId);
       });
     });
   }
@@ -245,12 +271,52 @@
 
   function getDayMeals(weekIdx, fullDay) {
     const weekObj = appState.weeks[weekIdx] || {};
-    const slots = weekObj[fullDay] || { mainId: "", sideId: "", creamiId: "" };
-    return [
-      { slot: "mainId", label: "Main Dish", recipe: slots.mainId ? findRecipeById(slots.mainId) : null },
-      { slot: "sideId", label: "Side / Snack", recipe: slots.sideId ? findRecipeById(slots.sideId) : null },
-      { slot: "creamiId", label: "CREAMi XL", recipe: slots.creamiId ? findRecipeById(slots.creamiId) : null }
-    ];
+    const normalized = normalizeDayObject(weekObj[fullDay]);
+    return normalized.meals
+      .map(entry => ({
+        uid: entry.uid,
+        label: entry.mealType || "Dinner",
+        mealType: entry.mealType || "Dinner",
+        recipe: findRecipeById(entry.recipeId)
+      }))
+      .filter(m => Boolean(m.recipe));
+  }
+
+  function addMealToDay(weekIdx, fullDay, recipeId, mealType) {
+    const meals = ensureDayMealsArray(weekIdx, fullDay);
+    const uid = "meal-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    meals.push({ uid, recipeId, mealType: mealType || "Dinner" });
+    return uid;
+  }
+
+  function swapMealOnDay(weekIdx, fullDay, uid, recipeId, mealType) {
+    const meals = ensureDayMealsArray(weekIdx, fullDay);
+    const found = meals.find(m => m.uid === uid);
+    if (found) {
+      found.recipeId = recipeId;
+      if (mealType) found.mealType = mealType;
+    } else {
+      addMealToDay(weekIdx, fullDay, recipeId, mealType);
+    }
+  }
+
+  function removeMealFromDay(weekIdx, fullDay, uid) {
+    const snapshot = cloneDeep(appState.weeks);
+    const meals = ensureDayMealsArray(weekIdx, fullDay);
+    const target = meals.find(m => m.uid === uid);
+    const recipe = target ? findRecipeById(target.recipeId) : null;
+    appState.weeks[weekIdx][fullDay].meals = meals.filter(m => m.uid !== uid);
+    saveState();
+    renderHomeScreen();
+    renderMultiWeekPlanner();
+    showToast(`Removed ${recipe ? `"${recipe.title}"` : "meal"} from ${fullDay}`, {
+      onUndo: () => {
+        appState.weeks = snapshot;
+        saveState();
+        renderHomeScreen();
+        renderMultiWeekPlanner();
+      }
+    });
   }
 
   function computeDayMacros(weekIdx, fullDay) {
@@ -380,13 +446,44 @@
   }
 
   function parseSpokenOrTypedItems(rawInput) {
-    const parts = String(rawInput || "")
-      .split(/,|\n|\band\b/i)
+    const wordNumbers = {
+      "a dozen": "12",
+      "half a": "0.5",
+      "half": "0.5",
+      "one": "1",
+      "two": "2",
+      "three": "3",
+      "four": "4",
+      "five": "5",
+      "six": "6",
+      "seven": "7",
+      "eight": "8",
+      "nine": "9",
+      "ten": "10",
+      "twelve": "12"
+    };
+
+    const cleanedInput = String(rawInput || "")
+      .replace(/^(please\s+)?(add|buy|get|grab|put|we need|i need|need)\s+/i, "")
+      .replace(/\s+(to\s+(the\s+|my\s+)?(shopping\s+|grocery\s+)?list)$/i, "")
+      .trim();
+
+    const parts = cleanedInput
+      .split(/,|\n|;|\band\b|\bplus\b/i)
       .map(s => s.trim())
       .filter(Boolean);
 
-    return parts.map(part => {
-      const match = part.match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*(lbs?|pounds?|oz|ounces?|cups?|tbsp|tsp|bags?|packs?|cans?|boxes?|bottles?|tubs?|fillets?|whole|sheets?|bunches?|heads?)?\s+(.+)$/i);
+    return parts.map(rawPart => {
+      let part = rawPart.replace(/^(add|buy|get|some|a|an)\s+/i, "").trim();
+      for (const [word, num] of Object.entries(wordNumbers)) {
+        const re = new RegExp(`^${word}\\b`, "i");
+        if (re.test(part)) {
+          part = part.replace(re, num);
+          break;
+        }
+      }
+
+      const match = part.match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*(lbs?|pounds?|oz|ounces?|cups?|tbsp|tsp|bags?|packs?|cans?|boxes?|bottles?|cartons?|tubs?|gallons?|fillets?|whole|sheets?|bunches?|heads?)?\s*(?:of\s+)?(.+)$/i);
       let qty = 1;
       let unit = "";
       let name = part;
@@ -402,6 +499,8 @@
         name = match[3].trim();
       }
 
+      name = name.replace(/[.!?]+$/, "").trim();
+      if (!name) return null;
       name = name.charAt(0).toUpperCase() + name.slice(1);
       return {
         id: "item-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
@@ -411,7 +510,7 @@
         aisle: detectAisle(name),
         checked: false
       };
-    });
+    }).filter(Boolean);
   }
 
   function addItemsToGroceryList(itemsToAdd, silent, opts) {
@@ -816,25 +915,25 @@
       });
     }
 
-    // 3. Selected Day's Compact Meal Cards (Tappable -> Recipe Detail / Cook Mode!)
+    // 3. Selected Day's Compact Meal Cards (Unlimited Meals Per Day!)
     const mealsContainer = document.getElementById("selectedDayMealsContainer");
     if (mealsContainer) {
-      const meals = getDayMeals(activeWeekIndex, selectedInfo.fullDay).filter(m => Boolean(m.recipe));
+      const meals = getDayMeals(activeWeekIndex, selectedInfo.fullDay);
       if (meals.length === 0) {
         mealsContainer.innerHTML = `
           <div class="surface-subtle rounded-xl px-3.5 py-3 flex items-center justify-between gap-2">
             <span class="text-xs text-muted">Nothing planned for ${escapeHtml(selectedInfo.fullDay)} yet.</span>
             <button type="button" id="emptyDayPickBtn" class="px-3 py-1.5 rounded-lg bg-forest text-xs font-bold shrink-0">
-              + Pick Meal
+              + Add Meal
             </button>
           </div>
         `;
         const btn = document.getElementById("emptyDayPickBtn");
         if (btn) {
-          btn.addEventListener("click", () => openMealPicker(activeWeekIndex, selectedInfo.fullDay, "mainId"));
+          btn.addEventListener("click", () => openMealPicker(activeWeekIndex, selectedInfo.fullDay, null, "Dinner"));
         }
       } else {
-        mealsContainer.innerHTML = meals.map(({ slot, label, recipe }) => `
+        mealsContainer.innerHTML = meals.map(({ uid, label, recipe }) => `
           <div class="surface-subtle rounded-xl px-3 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 interactive-card">
             <button type="button" data-open-recipe="${escapeHtml(recipe.id)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
               <div class="w-9 h-9 rounded-xl surface-card flex items-center justify-center text-base shrink-0">
@@ -851,8 +950,11 @@
                 <button type="button" data-pick-single="${escapeHtml(recipe.id)}" class="px-2.5 h-7 rounded-lg btn-soft inline-flex items-center gap-1 text-[11px] font-bold text-forest" title="Pick ingredients for list">
                   <span>+ Pick Items</span>
                 </button>
-                <button type="button" data-swap-slot="${slot}" class="px-2.5 h-7 rounded-lg btn-soft text-[11px] font-bold text-muted" title="Swap meal">
+                <button type="button" data-swap-uid="${escapeHtml(uid)}" data-swap-type="${escapeHtml(label)}" class="px-2.5 h-7 rounded-lg btn-soft text-[11px] font-bold text-muted" title="Swap meal">
                   Swap
+                </button>
+                <button type="button" data-remove-uid="${escapeHtml(uid)}" class="w-7 h-7 rounded-lg btn-soft flex items-center justify-center text-[11px] font-bold text-terracotta" title="Remove meal">
+                  ✕
                 </button>
               </div>
             </div>
@@ -868,9 +970,19 @@
             if (recipe) openIngredientPickerForRecipes([recipe], recipe.title);
           });
         });
-        mealsContainer.querySelectorAll("[data-swap-slot]").forEach(btn => {
+        mealsContainer.querySelectorAll("[data-swap-uid]").forEach(btn => {
           btn.addEventListener("click", () => {
-            openMealPicker(activeWeekIndex, selectedInfo.fullDay, btn.getAttribute("data-swap-slot"));
+            openMealPicker(
+              activeWeekIndex,
+              selectedInfo.fullDay,
+              btn.getAttribute("data-swap-uid"),
+              btn.getAttribute("data-swap-type")
+            );
+          });
+        });
+        mealsContainer.querySelectorAll("[data-remove-uid]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            removeMealFromDay(activeWeekIndex, selectedInfo.fullDay, btn.getAttribute("data-remove-uid"));
           });
         });
       }
@@ -1506,37 +1618,26 @@
       const meals = getDayMeals(activeWeekIndex, day);
       const macros = computeDayMacros(activeWeekIndex, day);
 
-      const slotsHtml = meals.map(({ slot, label, recipe }) => {
-        if (!recipe) {
-          return `
-            <button
-              type="button"
-              data-open-slot="${day}|${slot}"
-              class="w-full px-3 py-2.5 rounded-xl border border-dashed border-sand-strong hover:border-[#1A4731] text-left flex items-center justify-between gap-2 transition"
-            >
-              <span class="text-xs font-semibold text-muted">+ Assign ${escapeHtml(label)}</span>
-              <span class="text-xs font-bold text-forest">Pick</span>
-            </button>
-          `;
-        }
-        return `
-          <div class="surface-subtle rounded-xl px-3 py-2.5 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider ${slot === "creamiId" ? "text-terracotta" : "text-muted"}">${escapeHtml(label)}</span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="px-2 py-0.5 rounded-full bg-forest text-[10px] font-bold">${escapeHtml(recipe.protein)}</span>
-                <button type="button" data-open-slot="${day}|${slot}" class="px-2 py-0.5 rounded-lg btn-soft text-[10px] font-bold text-muted">
-                  Change
-                </button>
-              </div>
+      const mealsHtml = meals.map(({ uid, label, recipe }) => `
+        <div class="surface-subtle rounded-xl px-3 py-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider ${label === "CREAMi XL" ? "text-terracotta" : "text-muted"}">${escapeHtml(label)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2 py-0.5 rounded-full bg-forest text-[10px] font-bold">${escapeHtml(recipe.protein)}</span>
+              <button type="button" data-swap-meal="${day}|${escapeHtml(uid)}|${escapeHtml(label)}" class="px-2 py-0.5 rounded-lg btn-soft text-[10px] font-bold text-muted">
+                Swap
+              </button>
+              <button type="button" data-remove-meal="${day}|${escapeHtml(uid)}" class="w-6 h-6 rounded-lg btn-soft flex items-center justify-center text-[10px] font-bold text-terracotta" title="Remove meal">
+                ✕
+              </button>
             </div>
-            <button type="button" data-planner-view="${escapeHtml(recipe.id)}" class="w-full flex items-center gap-2 text-left">
-              <span class="text-base shrink-0">${getRecipeEmoji(recipe.category)}</span>
-              <span class="text-xs sm:text-sm font-bold text-ink leading-snug">${escapeHtml(recipe.title)}</span>
-            </button>
           </div>
-        `;
-      }).join("");
+          <button type="button" data-planner-view="${escapeHtml(recipe.id)}" class="w-full flex items-center gap-2 text-left">
+            <span class="text-base shrink-0">${getRecipeEmoji(recipe.category)}</span>
+            <span class="text-xs sm:text-sm font-bold text-ink leading-snug">${escapeHtml(recipe.title)}</span>
+          </button>
+        </div>
+      `).join("");
 
       return `
         <div class="surface-card rounded-2xl p-4 space-y-3">
@@ -1548,26 +1649,62 @@
                 ${info.isToday ? `<span class="px-2 py-0.5 rounded-full bg-terracotta text-[10px] font-bold">Today</span>` : ""}
               </div>
               <p class="text-[11px] font-semibold text-muted mt-0.5">
-                ${macros.count > 0 ? `${macros.protein}g protein · ${macros.calories} kcal` : "No meals assigned"}
+                ${macros.count > 0 ? `${macros.count} meal${macros.count === 1 ? "" : "s"} · ${macros.protein}g protein · ${macros.calories} kcal` : "No meals assigned"}
               </p>
             </div>
+            ${macros.count > 0 ? `
+              <button
+                type="button"
+                data-pick-day="${day}"
+                class="px-2.5 py-1.5 rounded-xl bg-forest-soft text-xs font-bold shrink-0 hover:opacity-85 transition"
+              >
+                + Pick Items
+              </button>
+            ` : ""}
+          </div>
+          <div class="space-y-2">
+            ${mealsHtml}
             <button
               type="button"
-              data-pick-day="${day}"
-              class="px-2.5 py-1.5 rounded-xl bg-forest-soft text-xs font-bold shrink-0 hover:opacity-85 transition"
+              data-add-meal-day="${day}"
+              class="w-full px-3 py-2.5 rounded-xl border border-dashed border-sand-strong hover:border-[#1A4731] text-center text-xs font-bold text-forest transition"
             >
-              + Pick Items
+              + Add Meal to ${day}
             </button>
           </div>
-          <div class="space-y-2">${slotsHtml}</div>
         </div>
       `;
     }).join("");
 
-    grid.querySelectorAll("[data-open-slot]").forEach(btn => {
+    grid.querySelectorAll("[data-add-meal-day]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const [day, slot] = btn.getAttribute("data-open-slot").split("|");
-        openMealPicker(activeWeekIndex, day, slot);
+        const day = btn.getAttribute("data-add-meal-day");
+        const existingMeals = getDayMeals(activeWeekIndex, day);
+        const existingTypes = new Set(existingMeals.map(m => m.mealType));
+        const defaultType = !existingTypes.has("Dinner")
+          ? "Dinner"
+          : !existingTypes.has("Lunch")
+            ? "Lunch"
+            : !existingTypes.has("Side / Snack")
+              ? "Side / Snack"
+              : !existingTypes.has("CREAMi XL")
+                ? "CREAMi XL"
+                : "Breakfast";
+        openMealPicker(activeWeekIndex, day, null, defaultType);
+      });
+    });
+
+    grid.querySelectorAll("[data-swap-meal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [day, uid, mealType] = btn.getAttribute("data-swap-meal").split("|");
+        openMealPicker(activeWeekIndex, day, uid, mealType);
+      });
+    });
+
+    grid.querySelectorAll("[data-remove-meal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const [day, uid] = btn.getAttribute("data-remove-meal").split("|");
+        removeMealFromDay(activeWeekIndex, day, uid);
       });
     });
 
@@ -1584,24 +1721,57 @@
     });
   }
 
-  // ==================== SEARCHABLE MEAL SLOT PICKER ====================
-  function openMealPicker(weekIdx, day, slot) {
-    mealPickerTarget = { weekIdx, day, slot };
-    mealPickerMode = "recommended";
-    const slotNames = { mainId: "Main Dish", sideId: "Side / Snack", creamiId: "CREAMi XL Treat" };
-    document.getElementById("mealPickerSlotTag").textContent = `Week ${weekIdx + 1} · ${day} · ${slotNames[slot] || "Meal"}`;
+  // ==================== SEARCHABLE MEAL PICKER (ADD UNLIMITED OR SWAP) ====================
+  function openMealPicker(weekIdx, day, uid, mealType) {
+    const selectedType = mealType || "Dinner";
+    mealPickerTarget = { weekIdx, day, uid: uid || null, mealType: selectedType };
+    mealPickerMode = selectedType === "CREAMi XL" ? "creami" : (selectedType === "Side / Snack" ? "sides" : "all");
+
+    const modeWord = uid ? "Swap Meal" : "Add Meal";
+    document.getElementById("mealPickerSlotTag").textContent = `Week ${weekIdx + 1} · ${day} · ${modeWord}`;
     document.getElementById("mealPickerSearchInput").value = "";
+    const removeBtn = document.getElementById("mealPickerClearSlotBtn");
+    if (removeBtn) removeBtn.classList.toggle("hidden", !uid);
+
+    renderMealPickerTypePills();
     updateMealPickerModeButtons();
     renderMealPickerList();
     document.getElementById("mealPickerModal").classList.remove("hidden");
+  }
+
+  function renderMealPickerTypePills() {
+    const strip = document.getElementById("mealPickerTypePills");
+    if (!strip || !mealPickerTarget) return;
+    strip.innerHTML = MEAL_TYPES.map(t => {
+      const active = mealPickerTarget.mealType === t;
+      return `
+        <button
+          type="button"
+          data-mp-type="${escapeHtml(t)}"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition ${
+            active ? "bg-terracotta border-transparent" : "surface-subtle text-muted hover:text-ink"
+          }"
+        >
+          ${escapeHtml(t)}
+        </button>
+      `;
+    }).join("");
+
+    strip.querySelectorAll("[data-mp-type]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!mealPickerTarget) return;
+        mealPickerTarget.mealType = btn.getAttribute("data-mp-type") || "Dinner";
+        renderMealPickerTypePills();
+      });
+    });
   }
 
   function updateMealPickerModeButtons() {
     document.querySelectorAll(".mp-mode-btn").forEach(btn => {
       const active = btn.getAttribute("data-mp-mode") === mealPickerMode;
       btn.className = active
-        ? "mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-forest"
-        : "mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted";
+        ? "mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-forest shrink-0"
+        : "mp-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold surface-subtle text-muted shrink-0";
     });
   }
 
@@ -1610,16 +1780,20 @@
     if (!listEl || !mealPickerTarget) return;
 
     const query = (document.getElementById("mealPickerSearchInput").value || "").trim().toLowerCase();
-    const { weekIdx, day, slot } = mealPickerTarget;
-    const currentId = (appState.weeks[weekIdx] && appState.weeks[weekIdx][day]) ? appState.weeks[weekIdx][day][slot] : "";
+    const { weekIdx, day, uid } = mealPickerTarget;
+    const dayMeals = getDayMeals(weekIdx, day);
+    const currentEntry = uid ? dayMeals.find(m => m.uid === uid) : null;
+    const currentId = currentEntry && currentEntry.recipe ? currentEntry.recipe.id : "";
 
     let recipes = getAllRecipes();
     if (mealPickerMode === "favorites") {
       recipes = recipes.filter(r => isFavorite(r.id));
-    } else if (mealPickerMode === "recommended") {
-      if (slot === "mainId") recipes = recipes.filter(r => r.category === "Air Fryer Mains" || r.category === "Bowls & Skillets" || r.isCustom);
-      else if (slot === "sideId") recipes = recipes.filter(r => r.category === "Air Fryer Sides & Snacks" || r.category === "Bowls & Skillets" || r.isCustom);
-      else if (slot === "creamiId") recipes = recipes.filter(r => r.category === "Ninja CREAMi XL 24 oz" || r.isCustom);
+    } else if (mealPickerMode === "mains") {
+      recipes = recipes.filter(r => r.category === "Air Fryer Mains" || r.category === "Bowls & Skillets" || r.isCustom);
+    } else if (mealPickerMode === "sides") {
+      recipes = recipes.filter(r => r.category === "Air Fryer Sides & Snacks" || r.isCustom);
+    } else if (mealPickerMode === "creami") {
+      recipes = recipes.filter(r => r.category === "Ninja CREAMi XL 24 oz" || r.isCustom);
     }
 
     if (query) {
@@ -1636,7 +1810,7 @@
     }
 
     listEl.innerHTML = recipes.map(r => {
-      const isSelected = r.id === currentId;
+      const isSelected = Boolean(currentId) && r.id === currentId;
       return `
         <button
           type="button"
@@ -1662,15 +1836,20 @@
     listEl.querySelectorAll("[data-assign-recipe]").forEach(btn => {
       btn.addEventListener("click", () => {
         const recipeId = btn.getAttribute("data-assign-recipe");
-        if (!appState.weeks[weekIdx]) appState.weeks[weekIdx] = createEmptyWeek();
-        if (!appState.weeks[weekIdx][day]) appState.weeks[weekIdx][day] = { mainId: "", sideId: "", creamiId: "" };
-        appState.weeks[weekIdx][day][slot] = recipeId;
+        const chosenType = mealPickerTarget.mealType || "Dinner";
+        if (uid) {
+          swapMealOnDay(weekIdx, day, uid, recipeId, chosenType);
+        } else {
+          addMealToDay(weekIdx, day, recipeId, chosenType);
+        }
         saveState();
         renderHomeScreen();
         renderMultiWeekPlanner();
         document.getElementById("mealPickerModal").classList.add("hidden");
         const assigned = findRecipeById(recipeId);
-        if (assigned) showToast(`Assigned "${assigned.title}" to ${day}`);
+        if (assigned) {
+          showToast(uid ? `Updated ${day} to "${assigned.title}"` : `Added "${assigned.title}" (${chosenType}) to ${day}`);
+        }
       });
     });
   }
@@ -1810,9 +1989,9 @@
 
     document.getElementById("scheduleDaySelect").value = DAYS[selectedDayIndex] || "Monday";
     const slotSelect = document.getElementById("scheduleSlotSelect");
-    if (recipe.category === "Ninja CREAMi XL 24 oz") slotSelect.value = "creamiId";
-    else if (recipe.category === "Air Fryer Sides & Snacks") slotSelect.value = "sideId";
-    else slotSelect.value = "mainId";
+    if (recipe.category === "Ninja CREAMi XL 24 oz") slotSelect.value = "CREAMi XL";
+    else if (recipe.category === "Air Fryer Sides & Snacks") slotSelect.value = "Side / Snack";
+    else slotSelect.value = "Dinner";
 
     document.getElementById("scheduleModal").classList.remove("hidden");
   }
@@ -2318,7 +2497,7 @@
     }
   }
 
-  // ==================== VOICE DICTATION ====================
+  // ==================== VOICE DICTATION (iOS + ANDROID + DESKTOP RELIABLE) ====================
   let recognition = null;
   let isListening = false;
 
@@ -2327,77 +2506,177 @@
     const centerBtn = document.getElementById("bottomCenterVoiceBtn");
     const voiceLabel = document.getElementById("bottomVoiceLabel");
     const sheet = document.getElementById("voiceSheetOverlay");
-    const transcriptEl = document.getElementById("voiceLiveTranscript");
+    const statusDot = document.getElementById("voiceStatusDot");
+    const statusLabel = document.getElementById("voiceStatusLabel");
+    const helperHint = document.getElementById("voiceHelperHint");
+    const transcriptInput = document.getElementById("voiceTranscriptInput");
+    const toggleMicBtn = document.getElementById("voiceToggleMicBtn");
+    const clearBtn = document.getElementById("voiceClearBtn");
+    const addBtn = document.getElementById("voiceAddItemsBtn");
+    const closeBtn = document.getElementById("closeVoiceSheetBtn");
 
-    if (!SpeechRecognition) {
-      centerBtn.addEventListener("click", () => {
-        showToast("Voice dictation needs Safari/Chrome over HTTPS (host on Netlify Drop).", true);
-      });
-      return;
+    let finalTranscript = "";
+    let lastInterim = "";
+    let basePrefix = "";
+
+    function setVoiceUiState(state, message) {
+      if (state === "listening") {
+        isListening = true;
+        centerBtn.classList.add("voice-listening");
+        voiceLabel.textContent = "Listening...";
+        voiceLabel.className = "text-[10px] font-bold text-terracotta mt-0.5";
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-terracotta animate-ping shrink-0";
+        statusLabel.textContent = message || "Listening for Groceries...";
+        toggleMicBtn.textContent = "⏹ Stop Mic";
+      } else {
+        isListening = false;
+        centerBtn.classList.remove("voice-listening");
+        voiceLabel.textContent = "Voice";
+        voiceLabel.className = "text-[10px] font-semibold text-muted mt-0.5";
+        statusDot.className = "w-2.5 h-2.5 rounded-full bg-forest shrink-0";
+        statusLabel.textContent = message || "Voice & Dictation Ready";
+        toggleMicBtn.textContent = "🎙️ Start Mic";
+      }
     }
 
-    recognition = new SpeechRecognition();
-    recognition.lang = "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = true;
-
-    let latestTranscript = "";
-
-    recognition.onstart = () => {
-      isListening = true;
-      latestTranscript = "";
-      centerBtn.classList.add("voice-listening");
-      voiceLabel.textContent = "Listening...";
-      voiceLabel.className = "text-[10px] font-bold text-terracotta mt-0.5";
-      transcriptEl.textContent = 'Say items like "2 lbs haddock, Fairlife chocolate milk, panko"';
-      sheet.classList.remove("hidden");
-    };
-
-    recognition.onresult = (event) => {
-      let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const text = event.results[i][0].transcript;
-        if (event.results[i].isFinal) latestTranscript += " " + text;
-        else interim += text;
+    function stopRecognitionQuietly() {
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
       }
-      const display = (latestTranscript + " " + interim).trim();
-      if (display) transcriptEl.textContent = `"${display}"`;
-    };
+      setVoiceUiState("idle", "Ready to add");
+    }
 
-    recognition.onend = () => {
-      isListening = false;
-      centerBtn.classList.remove("voice-listening");
-      voiceLabel.textContent = "Voice";
-      voiceLabel.className = "text-[10px] font-semibold text-muted mt-0.5";
+    function commitVoiceInputAndClose() {
+      stopRecognitionQuietly();
+      const raw = (transcriptInput.value || "").trim();
+      if (!raw) {
+        showToast("Speak or type at least one grocery item first.", true);
+        transcriptInput.focus();
+        return;
+      }
+      const parsedItems = parseSpokenOrTypedItems(raw);
+      if (parsedItems.length === 0) {
+        showToast("Could not read items — try separating with commas.", true);
+        return;
+      }
+      addItemsToGroceryList(parsedItems, false, { rememberInCatalog: true });
+      transcriptInput.value = "";
       sheet.classList.add("hidden");
+    }
 
-      const finalClean = latestTranscript.trim();
-      if (finalClean) {
-        const parsedItems = parseSpokenOrTypedItems(finalClean);
-        addItemsToGroceryList(parsedItems, false, { rememberInCatalog: true });
+    function startLiveMic() {
+      if (!SpeechRecognition) {
+        setVoiceUiState("idle", "Use iPhone Keyboard 🎙️ Mic");
+        helperHint.innerHTML = "Tap the text box below, press your <strong>iPhone keyboard 🎙️ microphone</strong>, speak your groceries, then tap <strong>+ Add to Shopping List</strong>.";
+        transcriptInput.focus();
+        return;
       }
-    };
 
-    recognition.onerror = (e) => {
-      isListening = false;
-      centerBtn.classList.remove("voice-listening");
-      voiceLabel.textContent = "Voice";
-      voiceLabel.className = "text-[10px] font-semibold text-muted mt-0.5";
-      sheet.classList.add("hidden");
-      if (e.error !== "aborted") {
-        showToast("Mic access blocked or unavailable — check browser permissions.", true);
+      if (recognition) {
+        try { recognition.abort(); } catch (e) {}
+        recognition = null;
       }
-    };
+
+      basePrefix = (transcriptInput.value || "").trim();
+      finalTranscript = "";
+      lastInterim = "";
+
+      try {
+        // Fresh instance every tap (prevents iOS WebKit stale-recognition bug)
+        recognition = new SpeechRecognition();
+        recognition.lang = "en-US";
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          setVoiceUiState("listening", "Listening... Speak now");
+          helperHint.innerHTML = 'Say items like <em>"2 lbs haddock, Fairlife chocolate milk, eggs"</em> then tap <strong>+ Add to Shopping List</strong>.';
+        };
+
+        recognition.onresult = (event) => {
+          let interim = "";
+          let fin = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const txt = (event.results[i][0] && event.results[i][0].transcript) || "";
+            if (event.results[i].isFinal) fin += " " + txt;
+            else interim += " " + txt;
+          }
+          finalTranscript = fin.trim();
+          lastInterim = interim.trim();
+          const spoken = [finalTranscript, lastInterim].filter(Boolean).join(" ").trim();
+          const combined = [basePrefix, spoken].filter(Boolean).join(", ");
+          if (combined) transcriptInput.value = combined;
+        };
+
+        recognition.onend = () => {
+          // Crucial iOS fix: capture lastInterim even if iOS never fired isFinal=true!
+          const spoken = [finalTranscript, lastInterim].filter(Boolean).join(" ").trim();
+          if (spoken) {
+            const combined = [basePrefix, spoken].filter(Boolean).join(", ");
+            transcriptInput.value = combined;
+            setVoiceUiState("idle", "Got it! Tap + Add below");
+          } else {
+            setVoiceUiState("idle", "Tap 🎙️ or type below");
+          }
+        };
+
+        recognition.onerror = (e) => {
+          const code = e && e.error ? e.error : "";
+          setVoiceUiState("idle", "Use iPhone Keyboard 🎙️ Mic");
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            helperHint.innerHTML = "<strong>iPhone Home Screen tip:</strong> Safari restricts live web mic in some Home Screen apps—tap the box below and use your <strong>iPhone keyboard 🎙️ mic</strong> instead (works every time!).";
+            transcriptInput.focus();
+          } else if (code === "no-speech") {
+            helperHint.textContent = "Didn't catch anything — tap 🎙️ Start Mic to try again, or tap the box and use your keyboard mic.";
+          } else if (code !== "aborted") {
+            helperHint.innerHTML = "Live mic wasn't available here — tap the box below and use your <strong>iPhone keyboard 🎙️ mic</strong>, then tap <strong>+ Add to Shopping List</strong>.";
+            transcriptInput.focus();
+          }
+        };
+
+        setVoiceUiState("listening", "Starting microphone...");
+        recognition.start();
+      } catch (err) {
+        setVoiceUiState("idle", "Use iPhone Keyboard 🎙️ Mic");
+        helperHint.innerHTML = "Tap the box below and use your <strong>iPhone keyboard 🎙️ mic</strong>, then tap <strong>+ Add to Shopping List</strong>.";
+        transcriptInput.focus();
+      }
+    }
 
     centerBtn.addEventListener("click", () => {
-      if (isListening) recognition.stop();
-      else {
-        try { recognition.start(); } catch (err) {}
+      const isOpen = !sheet.classList.contains("hidden");
+      if (isOpen && isListening) {
+        stopRecognitionQuietly();
+      } else {
+        sheet.classList.remove("hidden");
+        startLiveMic();
       }
     });
 
-    document.getElementById("closeVoiceSheetBtn").addEventListener("click", () => {
-      if (isListening && recognition) recognition.stop();
+    toggleMicBtn.addEventListener("click", () => {
+      if (isListening) stopRecognitionQuietly();
+      else startLiveMic();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      transcriptInput.value = "";
+      finalTranscript = "";
+      lastInterim = "";
+      transcriptInput.focus();
+    });
+
+    addBtn.addEventListener("click", commitVoiceInputAndClose);
+
+    transcriptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        commitVoiceInputAndClose();
+      }
+    });
+
+    closeBtn.addEventListener("click", () => {
+      stopRecognitionQuietly();
       sheet.classList.add("hidden");
     });
   }
@@ -3011,7 +3290,18 @@
 
     document.getElementById("quickScheduleForDateBtn").addEventListener("click", () => {
       const info = getDayInfo(activeWeekIndex, selectedDayIndex);
-      openMealPicker(activeWeekIndex, info.fullDay, "mainId");
+      const existingMeals = getDayMeals(activeWeekIndex, info.fullDay);
+      const existingTypes = new Set(existingMeals.map(m => m.mealType));
+      const nextType = !existingTypes.has("Dinner")
+        ? "Dinner"
+        : !existingTypes.has("Lunch")
+          ? "Lunch"
+          : !existingTypes.has("Side / Snack")
+            ? "Side / Snack"
+            : !existingTypes.has("CREAMi XL")
+              ? "CREAMi XL"
+              : "Breakfast";
+      openMealPicker(activeWeekIndex, info.fullDay, null, nextType);
     });
 
     document.getElementById("openCatalogBtn").addEventListener("click", openCatalogModal);
@@ -3219,16 +3509,10 @@
       });
     });
     document.getElementById("mealPickerClearSlotBtn").addEventListener("click", () => {
-      if (!mealPickerTarget) return;
-      const { weekIdx, day, slot } = mealPickerTarget;
-      if (appState.weeks[weekIdx] && appState.weeks[weekIdx][day]) {
-        appState.weeks[weekIdx][day][slot] = "";
-        saveState();
-        renderHomeScreen();
-        renderMultiWeekPlanner();
-      }
+      if (!mealPickerTarget || !mealPickerTarget.uid) return;
+      const { weekIdx, day, uid } = mealPickerTarget;
       document.getElementById("mealPickerModal").classList.add("hidden");
-      showToast(`Cleared slot on ${day}`);
+      removeMealFromDay(weekIdx, day, uid);
     });
 
     // Edit Grocery Sheet Controls
@@ -3359,18 +3643,16 @@
       if (!recipePendingSchedule) return;
       const wIdx = Number(document.getElementById("scheduleWeekSelect").value) || 0;
       const day = document.getElementById("scheduleDaySelect").value;
-      const slot = document.getElementById("scheduleSlotSelect").value;
+      const mealType = document.getElementById("scheduleSlotSelect").value || "Dinner";
 
-      if (!appState.weeks[wIdx]) appState.weeks[wIdx] = createEmptyWeek();
-      if (!appState.weeks[wIdx][day]) appState.weeks[wIdx][day] = { mainId: "", sideId: "", creamiId: "" };
-      appState.weeks[wIdx][day][slot] = recipePendingSchedule.id;
+      addMealToDay(wIdx, day, recipePendingSchedule.id, mealType);
 
       activeWeekIndex = wIdx;
       selectedDayIndex = DAYS.indexOf(day) >= 0 ? DAYS.indexOf(day) : selectedDayIndex;
       saveState();
       renderAllViews();
       document.getElementById("scheduleModal").classList.add("hidden");
-      showToast(`Scheduled "${recipePendingSchedule.title}" on Week ${wIdx + 1} (${day})`);
+      showToast(`Added "${recipePendingSchedule.title}" (${mealType}) to Week ${wIdx + 1} (${day})`);
     });
 
     // Import / Scan / Edit Modal Controls
